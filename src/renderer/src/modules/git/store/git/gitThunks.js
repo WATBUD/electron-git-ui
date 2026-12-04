@@ -496,6 +496,30 @@ export const pullFromRemote = createAsyncThunk(
   }
 )
 
+// Fast-forwards a local branch to its upstream WITHOUT checking it out
+// (git fetch <remote> <ref>:<branch>). Refreshes the branch list on success.
+export const updateBranchFromRemote = createAsyncThunk(
+  'git/updateBranchFromRemote',
+  async (branchName, { rejectWithValue, dispatch }) => {
+    if (!window.git) {
+      return rejectWithValue('Git API not initialized')
+    }
+
+    const result = await callGit(
+      () => window.git.updateBranchFromRemote(branchName),
+      rejectWithValue,
+      'Failed to update branch',
+      'updateBranchFromRemote'
+    )
+    // On failure callGit returns a rejectWithValue(...) object (no `success`), which
+    // rejects this thunk; only refresh the list when git actually succeeded.
+    if (result?.success === true) {
+      await dispatch(loadBranches())
+    }
+    return result
+  }
+)
+
 export const pushToRemote = createAsyncThunk(
   'git/pushToRemote',
   async (forcePush = false, { rejectWithValue, dispatch }) => {

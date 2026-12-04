@@ -1,0 +1,165 @@
+/* eslint-disable react/prop-types */
+import { useState, useEffect, useMemo } from 'react'
+import { X, Clock } from 'lucide-react'
+import { DiffViewer, parseDiff } from '../Diff'
+import { ModalPortal } from '../../../../shared/components/ModalPortal'
+import { formatRelativeTime, formatAbsoluteTime } from '../../../../shared/utils/relativeTime'
+import commitStyles from '../Commit/CommitDiffModal.module.css'
+import styles from './FileHistoryModal.module.css'
+
+const STATUS_LABEL = { A: 'Added', M: 'Modified', D: 'Deleted', R: 'Renamed', C: 'Copied' }
+
+// "Log selected" for one file: commits that touched it on the left, the change
+// that commit made to the file on the right.
+export const FileHistoryModal = ({ file, onClose }) => {
+  const [commits, setCommits] = useState([])
+  const [listLoading, setListLoading] = useState(true)
+  const [listError, setListError] = useState(null)
+  const [selectedHash, setSelectedHash] = useState(null)
+  const [diff, setDiff] = useState('')
+  const [diffLoading, setDiffLoading] = useState(false)
+  const [diffError, setDiffError] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    setListLoading(true)
+    setListError(null)
+    window.git
+      .getFileHistory(file)
+      .then((res) => {
+        if (cancelled) return
+        if (!res?.success) {
+          setListError(res?.message || 'Failed to load file history')
+        } else {
+          setCommits(res.data)
+          setSelectedHash(res.data[0]?.hash || null)
+        }
+        setListLoading(false)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        setListError(err?.message || 'Failed to load file history')
+        setListLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [file])
+
+  const selected = useMemo(
+    () => commits.find((c) => c.hash === selectedHash) || null,
+    [commits, selectedHash]
+  )
+
+  useEffect(() => {
+    if (!selected) {
+      setDiff('')
+      return
+    }
+    let cancelled = false
+    setDiffLoading(true)
+    setDiffError(null)
+    const paths = selected.oldPath ? [selected.path, selected.oldPath] : [selected.path]
+    window.git
+      .getFileCommitDiff(selected.hash, paths)
+      .then((res) => {
+        if (cancelled) return
+        if (!res?.success) setDiffError(res?.message || 'Failed to load diff')
+        else setDiff(res.data?.diff || '')
+        setDiffLoading(false)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        setDiffError(err?.message || 'Failed to load diff')
+        setDiffLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selected])
+
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const parsed = useMemo(() => parseDiff(diff), [diff])
+
+  return (
+    <ModalPortal>
+      <div className={commitStyles.modalOverlay} onClick={onClose}>
+        <div
+          className={`${commitStyles.macModal} ${commitStyles.commitDiffModal}`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className={commitStyles.commitDiffHeader}>
+            <div className={commitStyles.commitDiffTitleRow}>
+              <span className={commitStyles.commitDiffHashLabel}>File history</span>
+              <h3 className={commitStyles.commitDiffHash} title={file}>
+                {file}
+              </h3>
+              <span className={commitStyles.commitDiffTitleSpacer} />
+              <span className={styles.count}>
+                {commits.length > 0 && `${commits.length} commits`}
+              </span>
+              <button className={commitStyles.commitDiffClose} onClick={onClose} title="Close">
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+          <div className={styles.body}>
+            <div className={styles.list}>
+              {listLoading ? (
+                <div className={styles.hint}>Loading...</div>
+              ) : listError ? (
+                <div className={`${styles.hint} ${styles.error}`}>{listError}</div>
+              ) : commits.length === 0 ? (
+                <div className={styles.hint}>這個檔案還沒有任何 commit 紀錄（可能是新檔案）</div>
+              ) : (
+                commits.map((c) => (
+                  <button
+                    key={c.hash}
+                    type="button"
+                    className={`${styles.item} ${c.hash === selectedHash ? styles.itemActive : ''}`}
+                    onClick={() => setSelectedHash(c.hash)}
+                  >
+                    <div className={styles.itemTop}>
+                      <span className={styles.hash}>{c.shortHash}</span>
+                      <span className={`${styles.status} ${styles['status' + c.status[0]] || ''}`}>
+                        {STATUS_LABEL[c.status[0]] || c.status}
+                      </span>
+                    </div>
+                    <div className={styles.message}>{c.message}</div>
+                    <div className={styles.meta}>
+                      <span>{c.author}</span>
+                      <span title={formatAbsoluteTime(c.date)}>
+                        <Clock size={10} /> {formatRelativeTime(c.date)}
+                      </span>
+                    </div>
+                    {c.oldPath && <div className={styles.rename}>← {c.oldPath}</div>}
+                  </button>
+                ))
+              )}
+            </div>
+            <div className={styles.diff}>
+              {diffLoading ? (
+                <div className={commitStyles.commitDiffLoading}>Loading...</div>
+              ) : diffError ? (
+                <div className={commitStyles.commitDiffError}>{diffError}</div>
+              ) : selected ? (
+                <DiffViewer
+                  key={selected.hash}
+                  parsedFiles={parsed.files}
+                  previewRef={selected.hash}
+                />
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </div>
+    </ModalPortal>
+  )
+}
+
+export default FileHistoryModal

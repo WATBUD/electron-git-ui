@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { FolderOpen } from 'lucide-react'
+import { FolderOpen, History } from 'lucide-react'
 import { diffLineKind } from './parseDiff'
 import { isImageFile } from '../FileStatus/binaryFiles'
 import styles from './Diff.module.css'
@@ -28,7 +28,9 @@ export const DiffViewer = ({
   defaultListWidth = DEFAULT_LIST_WIDTH,
   // git ref to load image previews from (e.g. a commit hash or HEAD). When set,
   // selecting an image file renders the picture instead of "Binary files differ".
-  previewRef
+  previewRef,
+  // optional (path) => void — adds a "File history" item to the row's right-click menu
+  onShowHistory
 }) => {
   const [listWidth, setListWidth] = useState(defaultListWidth)
   const [internalPath, setInternalPath] = useState(null)
@@ -54,6 +56,12 @@ export const DiffViewer = ({
       window.git.revealInFolder(path).catch(() => {})
     }
   }, [fileMenu.path, closeFileMenu])
+
+  const showActiveFileHistory = useCallback(() => {
+    const path = fileMenu.path
+    closeFileMenu()
+    if (path && onShowHistory) onShowHistory(path)
+  }, [fileMenu.path, closeFileMenu, onShowHistory])
 
   useEffect(() => {
     if (!fileMenu.show) return
@@ -206,6 +214,16 @@ export const DiffViewer = ({
             style={{ position: 'fixed', top: fileMenu.y, left: fileMenu.x, zIndex: 3000 }}
             onClick={(e) => e.stopPropagation()}
           >
+            {onShowHistory && (
+              <button
+                type="button"
+                className={styles.fileContextItem}
+                onClick={showActiveFileHistory}
+              >
+                <History size={14} />
+                <span>File history</span>
+              </button>
+            )}
             <button type="button" className={styles.fileContextItem} onClick={revealActiveFile}>
               <FolderOpen size={14} />
               <span>Open containing folder</span>

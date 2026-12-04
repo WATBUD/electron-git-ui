@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux'
 import { X, Copy, Check, ArrowUpDown } from 'lucide-react'
 import { getCommitDiff, getRangeDiff } from '../../store/git/gitThunks'
 import { DiffViewer, parseDiff } from '../Diff'
+import { FileHistoryModal } from '../FileStatus/FileHistoryModal'
 import { ModalPortal } from '../../../../shared/components/ModalPortal'
 import styles from './CommitDiffModal.module.css'
 
@@ -108,6 +109,7 @@ export const CommitDiffModal = ({ commit, onClose, compare }) => {
   const [copied, setCopied] = useState(false)
   const [sortMode, setSortMode] = useState('path')
   const [sortOpen, setSortOpen] = useState(false)
+  const [historyFile, setHistoryFile] = useState(null)
   const sortRef = useRef(null)
 
   useEffect(() => {
@@ -269,11 +271,13 @@ export const CommitDiffModal = ({ commit, onClose, compare }) => {
                 // Preview images at the target version: the commit itself, or
                 // (range mode) the branch tip the diff runs up to.
                 previewRef={compare?.fromRef || commit.hash}
+                onShowHistory={setHistoryFile}
               />
             )}
           </div>
         </div>
       </div>
+      {historyFile && <FileHistoryModal file={historyFile} onClose={() => setHistoryFile(null)} />}
     </ModalPortal>
   )
 }

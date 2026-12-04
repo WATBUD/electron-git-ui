@@ -18,6 +18,7 @@ import {
   deleteRemoteBranch,
   fetchFromRemote,
   pullFromRemote,
+  updateBranchFromRemote,
   pushToRemote,
   commitChanges,
   discardFileChanges,
@@ -491,6 +492,11 @@ const gitSlice = createSlice({
       })
       .addCase(fastForwardAllBranches.rejected, (state, action) => {
         state.loadingMessage = ''
+        state.error = action.payload
+      })
+      // updateBranchFromRemote: no global loading overlay (the row button shows its
+      // own spinner); a failure surfaces through the shared error modal.
+      .addCase(updateBranchFromRemote.rejected, (state, action) => {
         state.error = action.payload
       })
       // pullFromRemote

@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('git', {
   loadBranches: () => ipcRenderer.invoke('git:loadBranches'),
   listWorktrees: () => ipcRenderer.invoke('git:listWorktrees'),
   getUserConfig: (repoPath) => ipcRenderer.invoke('git:getUserConfig', repoPath),
+  updateBranchFromRemote: (branchName) =>
+    ipcRenderer.invoke('git:updateBranchFromRemote', branchName),
   listKnownAuthors: (repoPaths) => ipcRenderer.invoke('git:listKnownAuthors', repoPaths),
   setUserConfig: (config, repoPath) => ipcRenderer.invoke('git:setUserConfig', config, repoPath),
   createBranch: (branchName) => ipcRenderer.invoke('git:createBranch', branchName),
@@ -75,6 +77,9 @@ contextBridge.exposeInMainWorld('git', {
   getBranchCommits: (branchName, limit) =>
     ipcRenderer.invoke('git:getBranchCommits', branchName, limit),
   getCommitDiff: (commitHash) => ipcRenderer.invoke('git:getCommitDiff', commitHash),
+  getFileHistory: (file) => ipcRenderer.invoke('git:getFileHistory', file),
+  getFileCommitDiff: (commitHash, paths) =>
+    ipcRenderer.invoke('git:getFileCommitDiff', commitHash, paths),
   getRangeDiff: (fromRef, toRef) => ipcRenderer.invoke('git:getRangeDiff', fromRef, toRef),
   getCachedDiff: () => ipcRenderer.invoke('git:getCachedDiff'),
   getFileDiff: (file, isStaged) => ipcRenderer.invoke('git:getFileDiff', file, isStaged),

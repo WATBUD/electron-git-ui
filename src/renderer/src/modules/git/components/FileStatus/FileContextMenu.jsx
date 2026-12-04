@@ -1,6 +1,15 @@
 import React, { useRef, useEffect, useLayoutEffect, useState } from 'react'
 import { message } from 'antd'
-import { Copy, ExternalLink, Archive, Trash2, Plus, ArrowLeft, FolderOpen } from 'lucide-react'
+import {
+  Copy,
+  ExternalLink,
+  Archive,
+  Trash2,
+  Plus,
+  ArrowLeft,
+  FolderOpen,
+  History
+} from 'lucide-react'
 import styles from './FileStatus.module.css'
 
 const VIEWPORT_MARGIN = 8
@@ -20,6 +29,7 @@ export const FileContextMenu = ({
   onStashFile,
   onStageFile,
   onUnstageFile,
+  onShowHistory,
   isNewFile
 }) => {
   const contextMenuRef = useRef(null)
@@ -97,6 +107,11 @@ export const FileContextMenu = ({
         console.error('Reveal error:', error)
       }
     }
+    onClose()
+  }
+
+  const handleShowHistory = () => {
+    onShowHistory?.(fileName)
     onClose()
   }
 
@@ -211,6 +226,12 @@ export const FileContextMenu = ({
           <ExternalLink size={14} />
           <span>{isMultipleSelection ? 'Copy full paths' : 'Copy full path'}</span>
         </button>
+        {!isMultipleSelection && onShowHistory && (
+          <button className={styles.contextMenuItem} onClick={handleShowHistory}>
+            <History size={14} />
+            <span>File history</span>
+          </button>
+        )}
         {!isMultipleSelection && (
           <button className={styles.contextMenuItem} onClick={handleOpenFolder}>
             <FolderOpen size={14} />

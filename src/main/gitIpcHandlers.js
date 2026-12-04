@@ -1162,6 +1162,52 @@ ${fileContent
     }
   })
 
+  // Fast-forward a LOCAL branch to its upstream without checking it out:
+  //   git fetch <remote> <remote-ref>:refs/heads/<branch>
+  // The refspec has no leading "+", so git only accepts a fast-forward and
+  // refuses anything that would discard local commits.
+  ipcMain.handle('git:updateBranchFromRemote', async (_, branchName) => {
+    const repoErr = repoUnavailable()
+    if (repoErr) return fail(repoErr)
+    if (!branchName || typeof branchName !== 'string' || branchName.startsWith('-')) {
+      return fail('Invalid branch name')
+    }
+    try {
+      const { stdout: refOut } = await execFileAsync(
+        'git',
+        [
+          'for-each-ref',
+          '--format=%(upstream:remotename)|%(upstream:remoteref)',
+          `refs/heads/${branchName}`
+        ],
+        { cwd: currentRepoPath }
+      )
+      const [remote, remoteRef] = refOut.trim().split('|')
+      if (!remote || !remoteRef) {
+        return fail(`「${branchName}」沒有設定 upstream，無法更新。`)
+      }
+      const refspec = `${remoteRef}:refs/heads/${branchName}`
+      commandHistory.push(`git fetch ${remote} ${refspec}`)
+      const { stdout, stderr } = await execFileAsync('git', ['fetch', remote, refspec], {
+        cwd: currentRepoPath
+      })
+      return success({ output: stdout || stderr, remote, refspec })
+    } catch (error) {
+      const output = `${error.stderr || ''}\n${error.message || ''}`
+      if (/refusing to fetch into (the )?current branch|checked out at/i.test(output)) {
+        return fail(
+          `無法更新「${branchName}」：它目前被 checkout（或被其他 worktree 使用）。請改用 Pull。`
+        )
+      }
+      if (/non-fast-forward|rejected/i.test(output)) {
+        return fail(
+          `無法更新「${branchName}」：本地有尚未推送的 commit，無法單純快轉。請先切換到該分支再 Pull（merge / rebase）。`
+        )
+      }
+      return fail(`更新「${branchName}」失敗：${(error.stderr || error.message || '').trim()}`)
+    }
+  })
+
   ipcMain.handle('git:branchPull', async (_, strategy) => {
     if (!currentRepoPath) {
       return fail('No repository selected')
@@ -1583,6 +1629,68 @@ ${fileContent
       return success({ files, diff: diffOut })
     } catch (error) {
       console.error('Error getting commit diff:', error)
+      return fail(error.message)
+    }
+  })
+
+  // History of a single file (like SourceTree's "Log Selected"). `--follow`
+  // keeps tracking the file across renames; each entry carries the path the
+  // file had at that commit so the diff can be fetched with the right name.
+  ipcMain.handle('git:getFileHistory', async (_, file) => {
+    const repoErr = repoUnavailable()
+    if (repoErr) return fail(repoErr)
+    if (!file || typeof file !== 'string') return fail('File required')
+    try {
+      const cleanFile = file.startsWith('"') && file.endsWith('"') ? file.slice(1, -1) : file
+      const args = [
+        'log',
+        '--follow',
+        '-n',
+        '500',
+        '--name-status',
+        '--date=iso-strict',
+        '--format=%x1e%H%x1f%h%x1f%an%x1f%ad%x1f%s',
+        '--',
+        cleanFile
+      ]
+      commandHistory.push(`git ${args.map((a) => JSON.stringify(a)).join(' ')}`)
+      const { stdout } = await execFileAsync('git', args, { cwd: currentRepoPath, ...execOptions })
+      const commits = stdout
+        .split('\x1e')
+        .map((rec) => rec.trim())
+        .filter(Boolean)
+        .map((rec) => {
+          const [head, ...rest] = rec.split('\n')
+          const [hash, shortHash, author, date, message] = head.split('\x1f')
+          const line = rest.map((l) => l.trim()).find(Boolean) || ''
+          const parts = line.split('\t')
+          const status = parts[0] || 'M'
+          const path = parts[parts.length - 1] || cleanFile
+          const oldPath = /^[RC]/.test(status) ? parts[1] : null
+          return { hash, shortHash, author, date, message, status, path, oldPath }
+        })
+      return success(commits)
+    } catch (error) {
+      return fail(error.message)
+    }
+  })
+
+  // The diff one commit made to one file (paths include the pre-rename name so
+  // a rename commit shows as a rename, not as a brand-new file).
+  ipcMain.handle('git:getFileCommitDiff', async (_, commitHash, paths) => {
+    const repoErr = repoUnavailable()
+    if (repoErr) return fail(repoErr)
+    if (!commitHash || typeof commitHash !== 'string' || commitHash.startsWith('-')) {
+      return fail('Commit hash required')
+    }
+    const list = (Array.isArray(paths) ? paths : [paths]).filter((p) => p && typeof p === 'string')
+    if (list.length === 0) return fail('File required')
+    try {
+      const args = ['show', '-M', '--format=fuller', commitHash, '--', ...list]
+      commandHistory.push(`git ${args.map((a) => JSON.stringify(a)).join(' ')}`)
+      const { stdout } = await execFileAsync('git', args, { cwd: currentRepoPath, ...execOptions })
+      return success({ files: [], diff: stdout })
+    } catch (error) {
       return fail(error.message)
     }
   })

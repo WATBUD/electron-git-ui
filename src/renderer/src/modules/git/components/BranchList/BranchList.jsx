@@ -10,6 +10,8 @@ import {
   Folder,
   ArrowUp,
   ArrowDown,
+  ArrowDownToLine,
+  Loader2,
   CheckCircle2,
   AlertTriangle,
   Link2
@@ -18,7 +20,12 @@ import { CopyButton } from '../../../../shared/components/CopyButton'
 import { SearchInput } from '../../../../shared/components/SearchInput'
 import { BranchContextMenuController } from './BranchContextMenuController'
 import { CommitDiffModal } from '../Commit'
-import { getBranchCommits, fastForwardAllBranches, openRepository } from '../../store/git/gitThunks'
+import {
+  getBranchCommits,
+  fastForwardAllBranches,
+  openRepository,
+  updateBranchFromRemote
+} from '../../store/git/gitThunks'
 import { setLoadingOverride, clearLoadingOverride } from '../../store/git/gitSlice'
 import {
   BRANCH_COMMITS_LIMIT,
@@ -570,6 +577,36 @@ const BranchList = ({
     }
   }, [expandedBranches, tagSearchTerm, branches, dispatch])
 
+  // Branches currently being fast-forwarded from the remote (row button spinner).
+  const [updatingBranches, setUpdatingBranches] = useState(() => new Set())
+
+  // `git fetch <remote> <ref>:<branch>` — fast-forward a non-checked-out local
+  // branch to its upstream without switching to it.
+  const handleUpdateBranch = useCallback(
+    async (branchName) => {
+      setUpdatingBranches((prev) => new Set(prev).add(branchName))
+      try {
+        const result = await dispatch(updateBranchFromRemote(branchName))
+        if (updateBranchFromRemote.fulfilled.match(result)) {
+          // The branch tip moved — reload its commits if they are on screen.
+          if (branchCommits[branchName]) {
+            dispatch(getBranchCommits({ branchName, limit: BRANCH_COMMITS_LIMIT }))
+              .unwrap()
+              .then((res) => setBranchCommits((prev) => ({ ...prev, [branchName]: res.data })))
+              .catch((err) => console.error('Error refreshing branch commits:', err))
+          }
+        }
+      } finally {
+        setUpdatingBranches((prev) => {
+          const next = new Set(prev)
+          next.delete(branchName)
+          return next
+        })
+      }
+    },
+    [dispatch, branchCommits]
+  )
+
   return (
     <div className={styles.branchManagement}>
       <ModalPortal>
@@ -856,6 +893,29 @@ const BranchList = ({
                                       <ArrowDown size={9} />
                                       {behind}
                                     </span>
+                                  )}
+                                  {behind > 0 && !isActive && !worktreePath && (
+                                    <button
+                                      type="button"
+                                      className={styles.updateBranchBtn}
+                                      disabled={ahead > 0 || updatingBranches.has(branch)}
+                                      title={
+                                        ahead > 0
+                                          ? `本地有 ${ahead} 個未推送的 commit，無法直接快轉；請切換到該分支後 Pull`
+                                          : `不切換分支，直接把 ${branch} 更新到遠端最新（git fetch origin ${branch}:${branch}）`
+                                      }
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        handleUpdateBranch(branch)
+                                      }}
+                                      onDoubleClick={(e) => e.stopPropagation()}
+                                    >
+                                      {updatingBranches.has(branch) ? (
+                                        <Loader2 size={10} className={styles.updateBranchSpin} />
+                                      ) : (
+                                        <ArrowDownToLine size={10} />
+                                      )}
+                                    </button>
                                   )}
                                 </div>
                                 <div className={styles.itemActions}>

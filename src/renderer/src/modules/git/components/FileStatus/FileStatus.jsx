@@ -3,6 +3,7 @@ import { RefreshButton } from '../../../../shared/components/RefreshButton'
 import { FileCode, FolderOpen, ExternalLink, FileX } from 'lucide-react'
 import { FileList } from './FileList'
 import { FileContextMenu } from './FileContextMenu'
+import { FileHistoryModal } from './FileHistoryModal'
 import { useFileSelection } from './useFileSelection'
 import { isBinaryFile, isImageFile } from './binaryFiles'
 import styles from './FileStatus.module.css'
@@ -27,6 +28,7 @@ export const FileStatus = ({
   // Inline image preview for binary image files: { status, url }
   const [imagePreview, setImagePreview] = useState({ status: 'idle', url: null })
   const [searchTerm, setSearchTerm] = useState('')
+  const [historyFile, setHistoryFile] = useState(null)
   const [contextMenu, setContextMenu] = useState({
     show: false,
     x: 0,
@@ -517,8 +519,10 @@ export const FileStatus = ({
         onStashFile={onStashFile}
         onStageFile={handleStageFile}
         onUnstageFile={handleUnstageFile}
+        onShowHistory={setHistoryFile}
         isNewFile={isNewFile}
       />
+      {historyFile && <FileHistoryModal file={historyFile} onClose={() => setHistoryFile(null)} />}
     </div>
   )
 }

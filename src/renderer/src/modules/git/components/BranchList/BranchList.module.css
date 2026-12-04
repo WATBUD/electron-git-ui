@@ -676,6 +676,36 @@
   color: #ffb14d;
 }
 
+.updateBranchBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 16px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 149, 0, 0.35);
+  background-color: rgba(255, 149, 0, 0.12);
+  color: #ffb14d;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.updateBranchBtn:hover:not(:disabled) {
+  background-color: rgba(255, 149, 0, 0.3);
+}
+.updateBranchBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.updateBranchSpin {
+  animation: updateBranchSpin 0.8s linear infinite;
+}
+@keyframes updateBranchSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* tag badges → Tag/Tag.module.css */
 
 /* --- Hover-reveal actions --- */
