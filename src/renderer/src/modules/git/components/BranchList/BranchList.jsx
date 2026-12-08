@@ -46,6 +46,7 @@ import { CommitTagLegend } from '../Commit/CommitTagLegend'
 import { CommitList } from './CommitList'
 /* eslint-disable react/prop-types */
 import styles from './BranchList.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 // Shared fallback for optional array props: a fresh `[]` default per render would
 // defeat React.memo on child rows.
@@ -78,6 +79,7 @@ const BranchList = ({
   onPushTag,
   onSwitchWorktree
 }) => {
+  const t = useT()
   const contextMenuRef = useRef(null)
   const [renameBranchState, setRenameBranchState] = useState({
     show: false,
@@ -901,8 +903,8 @@ const BranchList = ({
                                       disabled={ahead > 0 || updatingBranches.has(branch)}
                                       title={
                                         ahead > 0
-                                          ? `本地有 ${ahead} 個未推送的 commit，無法直接快轉；請切換到該分支後 Pull`
-                                          : `不切換分支，直接把 ${branch} 更新到遠端最新（git fetch origin ${branch}:${branch}）`
+                                          ? t('branch.updateAhead', { ahead })
+                                          : t('branch.updateNoCheckout', { branch })
                                       }
                                       onClick={(e) => {
                                         e.stopPropagation()

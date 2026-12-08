@@ -11,6 +11,7 @@ import {
   History
 } from 'lucide-react'
 import styles from './FileStatus.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 const VIEWPORT_MARGIN = 8
 
@@ -32,6 +33,7 @@ export const FileContextMenu = ({
   onShowHistory,
   isNewFile
 }) => {
+  const t = useT()
   const contextMenuRef = useRef(null)
   // Hold the clamped position separately so first paint can already use the
   // adjusted coords (no visible flicker when shifting near viewport edges).
@@ -198,7 +200,7 @@ export const FileContextMenu = ({
     >
       <div className={styles.contextMenuHeader}>
         <span className={styles.contextMenuFileName}>
-          {isMultipleSelection ? `${selectedCount} files selected` : fileName}
+          {isMultipleSelection ? t('file.selected', { n: selectedCount }) : fileName}
         </span>
       </div>
       <div className={styles.contextMenuContent}>
@@ -207,12 +209,12 @@ export const FileContextMenu = ({
             {isStaged ? (
               <button className={styles.contextMenuItem} onClick={handleUnstageMultiple}>
                 <ArrowLeft size={14} />
-                <span>Unstage {selectedCount} files</span>
+                <span>{t('file.unstageN', { n: selectedCount })}</span>
               </button>
             ) : (
               <button className={styles.contextMenuItem} onClick={handleStageMultiple}>
                 <Plus size={14} />
-                <span>Stage {selectedCount} files</span>
+                <span>{t('file.stageN', { n: selectedCount })}</span>
               </button>
             )}
             <div className={styles.contextMenuDivider} />
@@ -220,33 +222,33 @@ export const FileContextMenu = ({
         )}
         <button className={styles.contextMenuItem} onClick={handleCopyFileName}>
           <Copy size={14} />
-          <span>{isMultipleSelection ? 'Copy file names' : 'Copy file name'}</span>
+          <span>{isMultipleSelection ? t('file.copyNames') : t('file.copyName')}</span>
         </button>
         <button className={styles.contextMenuItem} onClick={handleCopyPath}>
           <ExternalLink size={14} />
-          <span>{isMultipleSelection ? 'Copy full paths' : 'Copy full path'}</span>
+          <span>{isMultipleSelection ? t('file.copyPaths') : t('file.copyPath')}</span>
         </button>
         {!isMultipleSelection && onShowHistory && (
           <button className={styles.contextMenuItem} onClick={handleShowHistory}>
             <History size={14} />
-            <span>File history</span>
+            <span>{t('file.history')}</span>
           </button>
         )}
         {!isMultipleSelection && (
           <button className={styles.contextMenuItem} onClick={handleOpenFolder}>
             <FolderOpen size={14} />
-            <span>Open containing folder</span>
+            <span>{t('file.openFolder')}</span>
           </button>
         )}
         {!isStaged && (
           <>
             <button className={styles.contextMenuItem} onClick={() => handleStash(false)}>
               <Archive size={14} />
-              <span>Stash only this file</span>
+              <span>{t('file.stashOnly')}</span>
             </button>
             <button className={styles.contextMenuItem} onClick={() => handleStash(true)}>
               <Archive size={14} />
-              <span>Stash this file + all staged</span>
+              <span>{t('file.stashWithStaged')}</span>
             </button>
           </>
         )}
@@ -258,10 +260,10 @@ export const FileContextMenu = ({
           <Trash2 size={14} />
           <span>
             {isMultipleSelection
-              ? 'Discard/Remove changes'
+              ? t('file.discardRemove')
               : isNewFile(fileName)
-                ? 'Remove file'
-                : 'Discard changes'}
+                ? t('file.remove')
+                : t('file.discard')}
           </span>
         </button>
       </div>

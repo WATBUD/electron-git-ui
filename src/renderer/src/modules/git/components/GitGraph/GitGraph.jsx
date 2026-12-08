@@ -69,7 +69,7 @@ export const GitGraph = ({
         const bHasHead = b.branches.some((branch) => branch.includes('HEAD'))
         if (aHasHead && !bHasHead) return -1
         if (!aHasHead && bHasHead) return 1
-        return 0 // 其他保持原順序
+        return 0 // keep original order for the rest
       })
   }, [commits, searchTerm])
 
@@ -124,7 +124,7 @@ export const GitGraph = ({
                     title="Copy commit hash"
                     className="hash-style"
                   />
-                  {/* HEAD 標籤放前面 */}
+                  {/* HEAD tag first */}
                   {commit.branches.some((b) => b.includes('HEAD')) && (
                     <div className={`${styles.branchTags} ${styles.headTags}`}>
                       {commit.branches
@@ -137,7 +137,7 @@ export const GitGraph = ({
                     </div>
                   )}
 
-                  {/* 其他 branch tags */}
+                  {/* other branch tags */}
                   {commit.branches.filter((b) => !b.includes('HEAD')).length > 0 && (
                     <div className={styles.branchTags}>
                       {commit.branches

@@ -406,3 +406,58 @@
 .scope_none { background: rgba(255, 105, 97, 0.18); color: #ff8a84; }
 .authorHint { margin: 0; font-size: 12px; line-height: 1.5; color: rgba(255, 255, 255, 0.5); }
 .modalActions .primaryBtn { background: #007aff; border-color: #007aff; }
+
+/* Project whose folder no longer exists: greyed out, not openable. The row's
+   action buttons stay fully visible/clickable so the path can be re-pointed. */
+.missingProject {
+  cursor: default;
+}
+
+.missingProject .projectIcon,
+.missingProject .projectInfo {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.missingProject:hover {
+  background-color: rgba(255, 159, 10, 0.06);
+}
+
+.missingBadge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(255, 159, 10, 0.2);
+  color: #ff9f0a;
+}
+
+.projectActions.projectActionsAlways {
+  opacity: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.relocateBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ff9f0a;
+  background: rgba(255, 159, 10, 0.12);
+  border: 1px solid rgba(255, 159, 10, 0.4);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.relocateBtn:hover {
+  background: rgba(255, 159, 10, 0.25);
+  color: #ffb340;
+}

@@ -6,12 +6,14 @@ import { ModalPortal } from '../../../../shared/components/ModalPortal'
 import { formatRelativeTime, formatAbsoluteTime } from '../../../../shared/utils/relativeTime'
 import commitStyles from '../Commit/CommitDiffModal.module.css'
 import styles from './FileHistoryModal.module.css'
+import { useT } from '@renderer/shared/i18n'
 
-const STATUS_LABEL = { A: 'Added', M: 'Modified', D: 'Deleted', R: 'Renamed', C: 'Copied' }
+const STATUS_KEYS = ['A', 'M', 'D', 'R', 'C']
 
 // "Log selected" for one file: commits that touched it on the left, the change
 // that commit made to the file on the right.
 export const FileHistoryModal = ({ file, onClose }) => {
+  const t = useT()
   const [commits, setCommits] = useState([])
   const [listLoading, setListLoading] = useState(true)
   const [listError, setListError] = useState(null)
@@ -95,15 +97,19 @@ export const FileHistoryModal = ({ file, onClose }) => {
         >
           <div className={commitStyles.commitDiffHeader}>
             <div className={commitStyles.commitDiffTitleRow}>
-              <span className={commitStyles.commitDiffHashLabel}>File history</span>
+              <span className={commitStyles.commitDiffHashLabel}>{t('file.history')}</span>
               <h3 className={commitStyles.commitDiffHash} title={file}>
                 {file}
               </h3>
               <span className={commitStyles.commitDiffTitleSpacer} />
               <span className={styles.count}>
-                {commits.length > 0 && `${commits.length} commits`}
+                {commits.length > 0 && t('fileHistory.count', { n: commits.length })}
               </span>
-              <button className={commitStyles.commitDiffClose} onClick={onClose} title="Close">
+              <button
+                className={commitStyles.commitDiffClose}
+                onClick={onClose}
+                title={t('common.close')}
+              >
                 <X size={16} />
               </button>
             </div>
@@ -111,11 +117,11 @@ export const FileHistoryModal = ({ file, onClose }) => {
           <div className={styles.body}>
             <div className={styles.list}>
               {listLoading ? (
-                <div className={styles.hint}>Loading...</div>
+                <div className={styles.hint}>{t('common.loading')}</div>
               ) : listError ? (
                 <div className={`${styles.hint} ${styles.error}`}>{listError}</div>
               ) : commits.length === 0 ? (
-                <div className={styles.hint}>這個檔案還沒有任何 commit 紀錄（可能是新檔案）</div>
+                <div className={styles.hint}>{t('fileHistory.empty')}</div>
               ) : (
                 commits.map((c) => (
                   <button
@@ -127,7 +133,9 @@ export const FileHistoryModal = ({ file, onClose }) => {
                     <div className={styles.itemTop}>
                       <span className={styles.hash}>{c.shortHash}</span>
                       <span className={`${styles.status} ${styles['status' + c.status[0]] || ''}`}>
-                        {STATUS_LABEL[c.status[0]] || c.status}
+                        {STATUS_KEYS.includes(c.status[0])
+                          ? t('fileHistory.status.' + c.status[0])
+                          : c.status}
                       </span>
                     </div>
                     <div className={styles.message}>{c.message}</div>
@@ -144,7 +152,7 @@ export const FileHistoryModal = ({ file, onClose }) => {
             </div>
             <div className={styles.diff}>
               {diffLoading ? (
-                <div className={commitStyles.commitDiffLoading}>Loading...</div>
+                <div className={commitStyles.commitDiffLoading}>{t('common.loading')}</div>
               ) : diffError ? (
                 <div className={commitStyles.commitDiffError}>{diffError}</div>
               ) : selected ? (

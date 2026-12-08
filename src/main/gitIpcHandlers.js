@@ -4,6 +4,13 @@ import { exec, execFile } from 'child_process'
 import { promisify } from 'util'
 import { basename, isAbsolute, join } from 'path'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'fs'
+import { createTranslator, isSupportedLanguage, DEFAULT_LANGUAGE } from '../shared/i18n/core'
+import { dictionaries } from '../shared/i18n/dictionaries'
+
+// Language for messages built in the main process; the renderer pushes its
+// current choice via 'git:setLanguage' (see renderer/src/shared/i18n).
+let currentLanguage = DEFAULT_LANGUAGE
+const tm = (key, params) => createTranslator(dictionaries, currentLanguage)(key, params)
 
 const execAsync = promisify(exec)
 const execFileAsync = promisify(execFile)
@@ -20,7 +27,7 @@ const readGithubToken = () => {
   }
 }
 const saveGithubToken = (token) => {
-  if (!safeStorage.isEncryptionAvailable()) throw new Error('系統安全儲存空間無法使用。')
+  if (!safeStorage.isEncryptionAvailable()) throw new Error(tm('err.secureStorage'))
   writeFileSync(githubTokenPath(), safeStorage.encryptString(token))
 }
 const githubRequest = async (url, token, options = {}) => {
@@ -53,7 +60,7 @@ const ensureGitAuthorFromGithub = async (token) => {
     return { name: existingName, email: existingEmail, created: false }
 
   const profileResponse = await githubRequest('https://api.github.com/user', token)
-  if (!profileResponse.ok) throw new Error('無法讀取 GitHub 使用者資料。')
+  if (!profileResponse.ok) throw new Error(tm('err.githubProfile'))
   const profile = await profileResponse.json()
   let email = profile.email || ''
   try {
@@ -97,11 +104,11 @@ const verifyGitRepository = async (cwd) => {
       ...execOptions
     })
     if (stdout.trim() !== 'true') {
-      throw new Error('所選資料夾不是 Git 儲存庫。')
+      throw new Error(tm('err.notGitRepo'))
     }
   } catch (error) {
     if (error?.code === 'ENOENT') {
-      throw new Error('找不到 Git。請先安裝 Git，並確認 git 已加入系統 PATH。')
+      throw new Error(tm('err.gitNotFound'))
     }
     throw error
   }
@@ -386,7 +393,45 @@ ${fileContent
       })
     } catch (error) {
       currentRepoPath = null
-      return fail(error.message || '無法開啟 Git 儲存庫。')
+      return fail(error.message || tm('err.openRepoFailed'))
+    }
+  })
+
+  ipcMain.handle('git:setLanguage', (_, code) => {
+    if (isSupportedLanguage(code)) currentLanguage = code
+    return success({ language: currentLanguage })
+  })
+
+  // Which of the saved project paths no longer exist on disk (folder moved,
+  // renamed, deleted, or an unmounted drive). Used to grey those entries out.
+  ipcMain.handle('git:checkPathsExist', async (_, paths) => {
+    const list = Array.isArray(paths) ? paths : []
+    const missing = list.filter((p) => typeof p === 'string' && !existsSync(p))
+    return success({ missing })
+  })
+
+  // Pick a new folder for a project whose old path is gone. Only returns the
+  // chosen path (after checking it is a git repo) — it does NOT open it or touch
+  // the currently open repository.
+  ipcMain.handle('git:relocateProjectPath', async (_, oldPath) => {
+    try {
+      const { dirname } = require('path')
+      // Start the dialog in the nearest ancestor of the old path that still exists.
+      let startDir = typeof oldPath === 'string' ? dirname(oldPath) : undefined
+      while (startDir && !existsSync(startDir) && dirname(startDir) !== startDir) {
+        startDir = dirname(startDir)
+      }
+      const result = await dialog.showOpenDialog({
+        title: tm('err.relocateDialogTitle', { name: oldPath ? basename(oldPath) : '' }),
+        properties: ['openDirectory'],
+        defaultPath: startDir && existsSync(startDir) ? startDir : undefined
+      })
+      if (result.canceled || !result.filePaths[0]) return success({ canceled: true })
+      const newPath = result.filePaths[0]
+      await verifyGitRepository(newPath)
+      return success({ canceled: false, path: newPath })
+    } catch (error) {
+      return fail(error.message || tm('err.notGitRepo'))
     }
   })
 
@@ -459,16 +504,16 @@ ${fileContent
       }
     } catch (error) {
       currentRepoPath = null
-      return fail(error.message || '無法開啟 Git 儲存庫。')
+      return fail(error.message || tm('err.openRepoFailed'))
     }
   })
 
   ipcMain.handle('git:cloneRepository', async (_, remoteUrl, parentPath) => {
     const url = remoteUrl?.trim()
     const parent = parentPath?.trim()
-    if (!url) return fail('請輸入 Remote Git URL。')
+    if (!url) return fail(tm('err.cloneUrlRequired'))
     if (!parent || !isAbsolute(parent)) {
-      return fail('Clone 目的資料夾路徑無效（請使用絕對路徑）。')
+      return fail(tm('err.cloneDestInvalid'))
     }
     // Allow typing a brand-new destination folder — create it (and any missing
     // parents) instead of forcing the user to make it in the native picker.
@@ -476,7 +521,7 @@ ${fileContent
       try {
         mkdirSync(parent, { recursive: true })
       } catch (err) {
-        return fail('無法建立目的資料夾：' + err.message)
+        return fail(tm('err.cloneMkdirFailed', { message: err.message }))
       }
     }
 
@@ -484,7 +529,7 @@ ${fileContent
     // credential helper. Tokens and passwords are never sent to the renderer.
     const projectName = basename(url.replace(/[\\/]$/, '')).replace(/\.git$/i, '')
     if (!projectName || projectName === '.' || projectName === '..') {
-      return fail('無法從 Remote URL 判斷專案名稱。')
+      return fail(tm('err.cloneNameUnknown'))
     }
     const destination = join(parent, projectName)
     if (existsSync(destination)) {
@@ -509,9 +554,9 @@ ${fileContent
           currentRepoPath = destination
           return success({ repoPath: destination, projectName, reused: true })
         }
-        return fail(`目的路徑已存在，但屬於不同的 Remote：${destination}`)
+        return fail(tm('err.cloneDestOtherRemote', { path: destination }))
       } catch {
-        return fail(`目的路徑已存在，且不是可重新加入的 Git 專案：${destination}`)
+        return fail(tm('err.cloneDestNotRepo', { path: destination }))
       }
     }
 
@@ -536,9 +581,9 @@ ${fileContent
       return success({ repoPath: destination, projectName })
     } catch (error) {
       if (error?.code === 'ENOENT') {
-        return fail('找不到 Git。請先安裝 Git，並確認 git 已加入系統 PATH。')
+        return fail(tm('err.gitNotFound'))
       }
-      return fail(error.stderr?.trim() || error.message || 'Clone 失敗。')
+      return fail(error.stderr?.trim() || error.message || tm('err.cloneFailed'))
     }
   })
 
@@ -554,16 +599,14 @@ ${fileContent
   ipcMain.handle('git:listRemoteRepositories', async (_, account, cloneParent) => {
     const token = readGithubToken()
     try {
-      if (!token) return fail('請先連接 GitHub 帳號。')
+      if (!token) return fail(tm('err.githubConnectFirst'))
       const response = await githubRequest(
         'https://api.github.com/user/repos?per_page=100&sort=updated&affiliation=owner',
         token
       )
       if (!response.ok)
         throw new Error(
-          response.status === 401
-            ? 'GitHub 授權已失效，請重新連接。'
-            : `GitHub API ${response.status}`
+          response.status === 401 ? tm('err.githubExpired') : `GitHub API ${response.status}`
         )
       const repositories = (await response.json()).map((repo) => ({
         name: repo.name,
@@ -576,19 +619,19 @@ ${fileContent
       }))
       return success({ repositories, authenticated: true })
     } catch (error) {
-      return fail(error.message || '無法載入 Remote 專案。')
+      return fail(error.message || tm('err.remoteLoadFailed'))
     }
   })
 
   // Create a new repository on the authenticated user's GitHub account.
   ipcMain.handle('git:createRemoteRepository', async (_, options = {}) => {
     const token = readGithubToken()
-    if (!token) return fail('請先連接 GitHub 帳號。')
+    if (!token) return fail(tm('err.githubConnectFirst'))
     const name = options.name?.trim()
-    if (!name) return fail('請輸入專案名稱。')
+    if (!name) return fail(tm('err.repoNameRequired'))
     // GitHub repo names allow letters, digits, hyphen, underscore and dot.
     if (!/^[A-Za-z0-9._-]+$/.test(name)) {
-      return fail('專案名稱只能包含英數字與 . _ - 符號。')
+      return fail(tm('err.repoNameInvalid'))
     }
     try {
       const response = await githubRequest('https://api.github.com/user/repos', token, {
@@ -607,14 +650,14 @@ ${fileContent
         try {
           const body = await response.json()
           if (response.status === 422 && body.errors?.some((e) => e.message?.includes('exists'))) {
-            message = `專案「${name}」已存在。`
+            message = tm('err.repoExists', { name })
           } else if (body.message) {
             message = body.message
           }
         } catch {
           // keep the generic message
         }
-        if (response.status === 401) message = 'GitHub 授權已失效，請重新連接。'
+        if (response.status === 401) message = tm('err.githubExpired')
         return fail(message)
       }
       const repo = await response.json()
@@ -629,7 +672,7 @@ ${fileContent
         }
       })
     } catch (error) {
-      return fail(error.message || '建立 Remote 專案失敗。')
+      return fail(error.message || tm('err.repoCreateFailed'))
     }
   })
 
@@ -656,7 +699,7 @@ ${fileContent
       })
       const data = await response.json()
       if (!response.ok || !data.device_code)
-        throw new Error(data.error_description || '無法啟動 GitHub 授權。')
+        throw new Error(data.error_description || tm('err.githubStartFailed'))
       pendingGithubDevice = { deviceCode: data.device_code, clientId: oauthClientId }
       await shell.openExternal(data.verification_uri)
       return success({
@@ -670,7 +713,7 @@ ${fileContent
   })
 
   ipcMain.handle('git:githubAuthPoll', async () => {
-    if (!pendingGithubDevice) return fail('沒有進行中的 GitHub 授權。')
+    if (!pendingGithubDevice) return fail(tm('err.githubNoPending'))
     const response = await githubRequest('https://github.com/login/oauth/access_token', null, {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -691,7 +734,7 @@ ${fileContent
       return success({ connected: false, pending: true })
     }
     pendingGithubDevice = null
-    return fail(data.error_description || 'GitHub 授權失敗。')
+    return fail(data.error_description || tm('err.githubFailed'))
   })
 
   ipcMain.handle('git:githubLogout', () => {
@@ -1184,7 +1227,7 @@ ${fileContent
       )
       const [remote, remoteRef] = refOut.trim().split('|')
       if (!remote || !remoteRef) {
-        return fail(`「${branchName}」沒有設定 upstream，無法更新。`)
+        return fail(tm('err.noUpstream', { branch: branchName }))
       }
       const refspec = `${remoteRef}:refs/heads/${branchName}`
       commandHistory.push(`git fetch ${remote} ${refspec}`)
@@ -1195,16 +1238,17 @@ ${fileContent
     } catch (error) {
       const output = `${error.stderr || ''}\n${error.message || ''}`
       if (/refusing to fetch into (the )?current branch|checked out at/i.test(output)) {
-        return fail(
-          `無法更新「${branchName}」：它目前被 checkout（或被其他 worktree 使用）。請改用 Pull。`
-        )
+        return fail(tm('err.updateCheckedOut', { branch: branchName }))
       }
       if (/non-fast-forward|rejected/i.test(output)) {
-        return fail(
-          `無法更新「${branchName}」：本地有尚未推送的 commit，無法單純快轉。請先切換到該分支再 Pull（merge / rebase）。`
-        )
+        return fail(tm('err.updateDiverged', { branch: branchName }))
       }
-      return fail(`更新「${branchName}」失敗：${(error.stderr || error.message || '').trim()}`)
+      return fail(
+        tm('err.updateFailed', {
+          branch: branchName,
+          message: (error.stderr || error.message || '').trim()
+        })
+      )
     }
   })
 
@@ -1229,23 +1273,17 @@ ${fileContent
       // clearly so the user resolves it in the Files tab.
       if (/CONFLICT|Automatic merge failed|could not apply/i.test(output)) {
         return fail(
-          strategy === 'rebase'
-            ? 'Rebase 產生衝突，請到 Files 分頁解決衝突,再於終端機執行 git rebase --continue。'
-            : 'Pull 合併產生衝突，請到 Files 分頁解決衝突後再 commit。'
+          strategy === 'rebase' ? tm('err.pullRebaseConflict') : tm('err.pullMergeConflict')
         )
       }
       // Uncommitted/staged changes overlap files the pull would touch, so git
       // refuses before merging anything. Keep git's file list for context.
       if (/would be overwritten by (merge|checkout)|cannot pull with rebase/i.test(output)) {
-        return fail(
-          'Pull 失敗：你有尚未 commit 的變更（含已 stage）與遠端更新的檔案重疊。\n' +
-            '請先 Commit 或 Stash 這些變更後再 Pull。\n\n' +
-            (error.stderr?.trim() || '')
-        )
+        return fail(tm('err.pullOverlap') + '\n\n' + (error.stderr?.trim() || ''))
       }
       // --ff-only refuses when the branch has diverged.
       if (strategy === 'ff-only' && /not possible to fast-forward|diverg/i.test(output)) {
-        return fail('無法快轉：本地與遠端已分岔。請改用 Merge 或 Rebase。')
+        return fail(tm('err.pullNoFf'))
       }
       console.error('Error pulling:', error)
       return fail(error.stderr?.trim() || error.message)
@@ -1823,7 +1861,7 @@ ${fileContent
 
           return entries
         })
-        .flat() // 將嵌套數組展平
+        .flat() // flatten nested arrays
 
       // 添加未追蹤的檔案
       const untrackedCommand = 'git -c core.quotepath=false ls-files --others --exclude-standard'
@@ -2039,7 +2077,7 @@ ${fileContent
           const message = parts
             .slice(3, parts.length - 1)
             .join('|')
-            .trim() // 避免 message 裡有 '|'
+            .trim() // avoid a '|' inside the message
           const refsRaw = parts[parts.length - 1].trim()
           const branches = refsRaw
             ? refsRaw
@@ -2233,7 +2271,7 @@ ${fileContent
         read(['--global', '--get', 'user.name']),
         read(['--global', '--get', 'user.email'])
       ])
-      add(gName, gEmail, '全域')
+      add(gName, gEmail, tm('err.sourceGlobal'))
       const locals = await Promise.all(
         paths.map(async (dir) => {
           const [name, email] = await Promise.all([

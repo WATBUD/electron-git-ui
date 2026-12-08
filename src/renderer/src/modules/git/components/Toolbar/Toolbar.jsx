@@ -23,6 +23,7 @@ import {
   FastForward,
   Check
 } from 'lucide-react'
+import { useT } from '@renderer/shared/i18n'
 
 // Pull reconcile strategies offered on the Pull dropdown.
 const PULL_STRATEGIES = [
@@ -31,21 +32,21 @@ const PULL_STRATEGIES = [
     label: 'Merge',
     short: 'Merge',
     icon: GitMerge,
-    hint: '合併(--no-rebase)。分岔時產生 merge commit，最安全，適合共用分支。'
+    hintKey: 'pull.merge.hint'
   },
   {
     key: 'rebase',
     label: 'Rebase',
     short: 'Rebase',
     icon: GitBranch,
-    hint: '衍合(--rebase)。把本地 commit 接到遠端最新之後，歷史呈直線。'
+    hintKey: 'pull.rebase.hint'
   },
   {
     key: 'ff-only',
     label: 'Fast-forward only',
     short: 'FF',
     icon: FastForward,
-    hint: '只允許快進(--ff-only)。分岔則直接報錯,適合本地沒有改動時單純同步。'
+    hintKey: 'pull.ffOnly.hint'
   }
 ]
 
@@ -62,6 +63,7 @@ const loadPullStrategy = () => {
 }
 
 export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading }) => {
+  const t = useT()
   const dispatch = useDispatch()
   // Last strategy the user picked; the main Pull button reuses it.
   const [pullStrategy, setPullStrategy] = useState(loadPullStrategy)
@@ -284,7 +286,7 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
                               <Check size={12} className={styles.pullMenuCheck} />
                             )}
                           </span>
-                          <span className={styles.pullMenuHint}>{s.hint}</span>
+                          <span className={styles.pullMenuHint}>{t(s.hintKey)}</span>
                         </span>
                       </button>
                     )

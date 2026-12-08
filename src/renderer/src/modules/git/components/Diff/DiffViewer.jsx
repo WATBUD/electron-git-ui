@@ -4,6 +4,7 @@ import { FolderOpen, History } from 'lucide-react'
 import { diffLineKind } from './parseDiff'
 import { isImageFile } from '../FileStatus/binaryFiles'
 import styles from './Diff.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 const MIN_LIST_WIDTH = 160
 const MAX_LIST_WIDTH = 600
@@ -32,6 +33,7 @@ export const DiffViewer = ({
   // optional (path) => void — adds a "File history" item to the row's right-click menu
   onShowHistory
 }) => {
+  const t = useT()
   const [listWidth, setListWidth] = useState(defaultListWidth)
   const [internalPath, setInternalPath] = useState(null)
   // Right-click menu for a file row: { show, x, y, path }
@@ -221,12 +223,12 @@ export const DiffViewer = ({
                 onClick={showActiveFileHistory}
               >
                 <History size={14} />
-                <span>File history</span>
+                <span>{t('file.history')}</span>
               </button>
             )}
             <button type="button" className={styles.fileContextItem} onClick={revealActiveFile}>
               <FolderOpen size={14} />
-              <span>Open containing folder</span>
+              <span>{t('file.openFolder')}</span>
             </button>
           </div>,
           document.body

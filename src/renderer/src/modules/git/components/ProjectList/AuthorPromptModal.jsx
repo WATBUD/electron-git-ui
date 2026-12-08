@@ -8,11 +8,12 @@ import { fetchUserConfig } from '../../store/git'
 import { AuthorPicker } from '../Author/AuthorPicker'
 import { rememberAuthor } from '../../../../shared/utils/authorHistory'
 import styles from './ProjectList.module.css'
+import { useT } from '@renderer/shared/i18n'
 
-const SCOPE_LABEL = {
-  local: '此專案已設定',
-  global: '沿用全域設定',
-  none: '尚未設定'
+const SCOPE_LABEL_KEY = {
+  local: 'authorModal.scope.local',
+  global: 'authorModal.scope.global',
+  none: 'authorModal.scope.none'
 }
 
 /**
@@ -21,6 +22,7 @@ const SCOPE_LABEL = {
  * (saved to the repo's local config).
  */
 export const AuthorPromptModal = ({ repoPath, onClose }) => {
+  const t = useT()
   const dispatch = useDispatch()
   const currentRepoPath = useSelector((state) => state.git.repoPath)
   const overlayProps = useOverlayDismiss(onClose)
@@ -45,7 +47,7 @@ export const AuthorPromptModal = ({ repoPath, onClose }) => {
         // Nothing configured yet → go straight to the edit form.
         if (result.data.scope === 'none') setEditing(true)
       } else {
-        setError(result?.message || '無法讀取 Author')
+        setError(result?.message || t('authorModal.readError'))
       }
       setLoading(false)
     })()
@@ -67,7 +69,7 @@ export const AuthorPromptModal = ({ repoPath, onClose }) => {
         repoPath
       )
       if (!result?.success) {
-        setError(result?.message || '儲存失敗')
+        setError(result?.message || t('authorModal.saveError'))
         return
       }
       rememberAuthor(draft.name, draft.email)
@@ -75,7 +77,7 @@ export const AuthorPromptModal = ({ repoPath, onClose }) => {
       if (repoPath === currentRepoPath) dispatch(fetchUserConfig())
       onClose()
     } catch (err) {
-      setError(err.message || '儲存失敗')
+      setError(err.message || t('authorModal.saveError'))
     } finally {
       setSaving(false)
     }
@@ -89,34 +91,33 @@ export const AuthorPromptModal = ({ repoPath, onClose }) => {
         <form className={styles.cloneModal} onSubmit={handleSave}>
           <div className={styles.modalHeader}>
             <div>
-              <h3>確認 Author</h3>
-              <p>「{projectName}」的 commit 會使用以下身分</p>
+              <h3>{t('authorModal.title')}</h3>
+              <p>{t('authorModal.subtitle', { project: projectName })}</p>
             </div>
-            <button type="button" onClick={onClose} title="保留目前 Author 並關閉">
+            <button type="button" onClick={onClose} title={t('authorModal.keepTitle')}>
               <X size={18} />
             </button>
           </div>
 
           {loading ? (
-            <div className={styles.authorLoading}>讀取中…</div>
+            <div className={styles.authorLoading}>{t('common.loading')}</div>
           ) : (
             <>
               <div className={styles.authorCard}>
                 <User size={16} className={styles.authorCardIcon} />
                 <div className={styles.authorCardText}>
-                  <div className={styles.authorCardName}>{config.name || '（未設定名稱）'}</div>
-                  <div className={styles.authorCardEmail}>{config.email || '（未設定 Email）'}</div>
+                  <div className={styles.authorCardName}>{config.name || t('author.noName')}</div>
+                  <div className={styles.authorCardEmail}>
+                    {config.email || t('author.noEmail')}
+                  </div>
                 </div>
                 <span className={`${styles.authorScope} ${styles[`scope_${config.scope}`] || ''}`}>
-                  {SCOPE_LABEL[config.scope] || SCOPE_LABEL.none}
+                  {t(SCOPE_LABEL_KEY[config.scope] || SCOPE_LABEL_KEY.none)}
                 </span>
               </div>
 
               {config.scope === 'global' && !editing && (
-                <p className={styles.authorHint}>
-                  這個專案沒有自己的設定，使用的是全域 Author。若這是不同帳號（例如公司 /
-                  個人）的專案，建議改成專屬身分。
-                </p>
+                <p className={styles.authorHint}>{t('authorModal.globalHint')}</p>
               )}
 
               {editing && (
@@ -145,9 +146,7 @@ export const AuthorPromptModal = ({ repoPath, onClose }) => {
                       spellCheck={false}
                     />
                   </label>
-                  <p className={styles.authorHint}>
-                    儲存後只會套用到這個專案（寫入該專案的 local config）。
-                  </p>
+                  <p className={styles.authorHint}>{t('authorModal.localHint')}</p>
                 </>
               )}
             </>
@@ -160,17 +159,17 @@ export const AuthorPromptModal = ({ repoPath, onClose }) => {
               <>
                 {hasAuthor && (
                   <button type="button" onClick={() => setEditing(false)} disabled={saving}>
-                    返回
+                    {t('common.back')}
                   </button>
                 )}
                 <button type="submit" disabled={!canSave}>
-                  {saving ? '儲存中…' : '儲存為此專案的 Author'}
+                  {saving ? t('authorModal.saving') : t('authorModal.saveAs')}
                 </button>
               </>
             ) : (
               <>
                 <button type="button" onClick={() => setEditing(true)} disabled={loading}>
-                  修改 Author
+                  {t('authorModal.change')}
                 </button>
                 <button
                   type="button"
@@ -178,7 +177,7 @@ export const AuthorPromptModal = ({ repoPath, onClose }) => {
                   onClick={onClose}
                   disabled={loading}
                 >
-                  使用目前 Author
+                  {t('authorModal.useCurrent')}
                 </button>
               </>
             )}

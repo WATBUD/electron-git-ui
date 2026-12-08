@@ -5,6 +5,7 @@ import {
   openRepository,
   selectRepository,
   removeProject,
+  relocateProject,
   reorderProjects
 } from '../../store/git'
 import {
@@ -18,20 +19,26 @@ import {
   Search,
   FolderOpen,
   ArrowDownUp,
+  FolderSearch,
   X
 } from 'lucide-react'
 import { AuthorPromptModal } from './AuthorPromptModal'
 import styles from './ProjectList.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 // The project still uses plain JavaScript and does not ship the prop-types
 // runtime; the callback is optional and guarded at every call site.
 // eslint-disable-next-line react/prop-types
 const ProjectList = ({ onProjectSelect }) => {
+  const t = useT()
   const projects = useSelector((state) => state.git.projects || [])
   const currentRepoPath = useSelector((state) => state.git.repoPath)
   const loading = useSelector((state) => state.git.loading)
   const dispatch = useDispatch()
   const [draggedItemIndex, setDraggedItemIndex] = React.useState(null)
+  // Saved project paths whose folder no longer exists on disk.
+  const [missingPaths, setMissingPaths] = React.useState(() => new Set())
+  const [relocateError, setRelocateError] = React.useState('')
   const [scope, setScope] = React.useState('local')
   const [githubUser, setGithubUser] = React.useState('')
   const [userCode, setUserCode] = React.useState('')
@@ -80,7 +87,43 @@ const ProjectList = ({ onProjectSelect }) => {
     })
   }, [remoteProjects, remoteSearch, visibility, sortMode, projects])
 
+  // Re-check which project folders exist: when the list changes, when the open
+  // repo changes (a failed open clears it), and when the window regains focus
+  // (the user may have just moved the folder back or remounted a drive).
+  React.useEffect(() => {
+    let cancelled = false
+    const check = async () => {
+      if (!window.git?.checkPathsExist) return
+      const res = await window.git.checkPathsExist(projects)
+      if (cancelled || !res?.success) return
+      setMissingPaths((prev) => {
+        const next = new Set(res.data.missing)
+        const same = next.size === prev.size && [...next].every((p) => prev.has(p))
+        return same ? prev : next
+      })
+    }
+    check()
+    window.addEventListener('focus', check)
+    return () => {
+      cancelled = true
+      window.removeEventListener('focus', check)
+    }
+  }, [projects, currentRepoPath])
+
+  const handleRelocate = async (e, oldPath) => {
+    e.stopPropagation()
+    setRelocateError('')
+    const res = await window.git.relocateProjectPath(oldPath)
+    if (!res?.success) {
+      setRelocateError(res?.message || t('project.relocateFailed'))
+      return
+    }
+    if (res.data.canceled) return
+    dispatch(relocateProject({ oldPath, newPath: res.data.path }))
+  }
+
   const handleProjectDoubleClick = (path) => {
+    if (missingPaths.has(path)) return
     if (path === currentRepoPath) {
       onProjectSelect?.()
       return
@@ -182,7 +225,7 @@ const ProjectList = ({ onProjectSelect }) => {
     setCloneError('')
     const started = await window.git.githubAuthStart()
     if (!started?.success) {
-      setCloneError(started?.message || '無法啟動 GitHub 授權。')
+      setCloneError(started?.message || t('project.githubStartFailed'))
       setRemoteLoading(false)
       return
     }
@@ -197,7 +240,7 @@ const ProjectList = ({ onProjectSelect }) => {
       } else if (result?.success && result.data.pending) {
         window.setTimeout(poll, interval)
       } else {
-        setCloneError(result?.message || 'GitHub 授權失敗。')
+        setCloneError(result?.message || t('project.githubFailed'))
         setRemoteLoading(false)
       }
     }
@@ -290,7 +333,7 @@ const ProjectList = ({ onProjectSelect }) => {
         <div className={styles.projectListHeader}>
           <div className={styles.headerTitle}>
             <Folders size={18} className={styles.headerIcon} />
-            <h3>All Projects</h3>
+            <h3>{t('project.allProjects')}</h3>
             <div className={styles.scopeTabs}>
               <button
                 className={scope === 'local' ? styles.activeTab : ''}
@@ -317,7 +360,7 @@ const ProjectList = ({ onProjectSelect }) => {
                 disabled={loading}
               >
                 <Plus size={16} />
-                <span>Add Project</span>
+                <span>{t('project.addProject')}</span>
               </button>
             ) : authenticated ? (
               <>
@@ -354,6 +397,9 @@ const ProjectList = ({ onProjectSelect }) => {
         </div>
 
         <div className={styles.projectListContainer}>
+          {scope === 'local' && relocateError && (
+            <div className={styles.cloneError}>{relocateError}</div>
+          )}
           {scope === 'remote' ? (
             <div>
               {authenticated && (
@@ -417,7 +463,7 @@ const ProjectList = ({ onProjectSelect }) => {
               )}
               {userCode && (
                 <div className={styles.deviceCode}>
-                  GitHub 授權碼：<strong>{userCode}</strong>（瀏覽器已開啟）
+                  {t('project.githubCode', { code: userCode })}
                 </div>
               )}
               {cloneError && <div className={styles.cloneError}>{cloneError}</div>}
@@ -467,30 +513,36 @@ const ProjectList = ({ onProjectSelect }) => {
               <div className={styles.emptyStateIcon}>
                 <Folders size={48} strokeWidth={1} />
               </div>
-              <p>No projects added yet.</p>
+              <p>{t('project.empty')}</p>
               <button
                 className={styles.emptyStateBtn}
                 onClick={handleAddProject}
                 disabled={loading}
               >
-                Select a Repository
+                {t('project.selectRepo')}
               </button>
             </div>
           ) : (
             projects.map((path, index) => {
               const isActive = path === currentRepoPath
               const name = getProjectName(path)
+              const isMissing = missingPaths.has(path)
 
               return (
                 <div
                   key={path}
-                  className={`${styles.projectItem} ${isActive ? styles.activeProject : ''} ${draggedItemIndex === index ? styles.isDragging : ''}`}
+                  className={`${styles.projectItem} ${isActive ? styles.activeProject : ''} ${isMissing ? styles.missingProject : ''} ${draggedItemIndex === index ? styles.isDragging : ''}`}
                   onDoubleClick={() => handleProjectDoubleClick(path)}
                   draggable
                   onDragStart={(e) => handleDragStart(e, index)}
                   onDragEnd={handleDragEnd}
                   onDragOver={(e) => handleDragOver(e, index)}
-                  title="Double click to switch, drag to reorder"
+                  title={
+                    isMissing
+                      ? t('project.missingTip')
+                      : t('project.dblClickTip')
+                  }
+                  aria-disabled={isMissing}
                 >
                   <div className={styles.dragHandle}>
                     <GripVertical size={14} />
@@ -513,18 +565,33 @@ const ProjectList = ({ onProjectSelect }) => {
                           CTRL+{index === 9 ? 0 : index + 1}
                         </span>
                       )}
-                      {isActive && <span className={styles.currentBadge}>Active</span>}
+                      {isActive && <span className={styles.currentBadge}>{t('project.active')}</span>}
+                      {isMissing && <span className={styles.missingBadge}>{t('project.missing')}</span>}
                     </div>
                     <div className={styles.projectPath}>{path}</div>
                   </div>
 
-                  <div className={styles.projectActions}>
+                  <div
+                    className={`${styles.projectActions} ${isMissing ? styles.projectActionsAlways : ''}`}
+                  >
+                    {isMissing && (
+                      <button
+                        className={styles.relocateBtn}
+                        onClick={(e) => handleRelocate(e, path)}
+                        title={t('project.relocateTip')}
+                      >
+                        <FolderSearch size={14} />
+                        <span>{t('project.relocate')}</span>
+                      </button>
+                    )}
                     <button
                       className={styles.deleteBtn}
                       onClick={(e) => handleRemoveProject(e, path)}
-                      disabled={projects.length <= 1}
+                      disabled={projects.length <= 1 && !isMissing}
                       title={
-                        projects.length <= 1 ? 'Cannot delete the only project' : 'Remove from list'
+                        projects.length <= 1 && !isMissing
+                          ? t('project.cannotRemoveOnly')
+                          : t('project.remove')
                       }
                     >
                       <Trash2 size={14} />
@@ -556,7 +623,7 @@ const ProjectList = ({ onProjectSelect }) => {
             <div className={styles.modalHeader}>
               <div>
                 <h3>Create GitHub Repository</h3>
-                <p>建立一個新的 GitHub 遠端專案</p>
+                <p>{t('project.createSubtitle')}</p>
               </div>
               <button type="button" onClick={() => setShowCreate(false)} disabled={createBusy}>
                 <X size={18} />

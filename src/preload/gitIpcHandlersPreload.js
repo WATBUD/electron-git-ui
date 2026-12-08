@@ -77,6 +77,9 @@ contextBridge.exposeInMainWorld('git', {
   getBranchCommits: (branchName, limit) =>
     ipcRenderer.invoke('git:getBranchCommits', branchName, limit),
   getCommitDiff: (commitHash) => ipcRenderer.invoke('git:getCommitDiff', commitHash),
+  setLanguage: (code) => ipcRenderer.invoke('git:setLanguage', code),
+  checkPathsExist: (paths) => ipcRenderer.invoke('git:checkPathsExist', paths),
+  relocateProjectPath: (oldPath) => ipcRenderer.invoke('git:relocateProjectPath', oldPath),
   getFileHistory: (file) => ipcRenderer.invoke('git:getFileHistory', file),
   getFileCommitDiff: (commitHash, paths) =>
     ipcRenderer.invoke('git:getFileCommitDiff', commitHash, paths),

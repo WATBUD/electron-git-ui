@@ -18,10 +18,12 @@ import {
 import { DiffModal } from '../../../../shared/components/DiffModal'
 import { CopyButton } from '../../../../shared/components/CopyButton'
 import styles from './AppToolbar.module.css'
-import { Trash2, Plus, Check, Eye, GitMerge, Type, Clock } from 'lucide-react'
+import { Trash2, Plus, Check, Eye, GitMerge, Type, Clock, Languages } from 'lucide-react'
 import { CustomTooltip } from '../../../../shared/components/CustomTooltip'
+import { useI18n, LANGUAGES } from '@renderer/shared/i18n'
 
 const PrefixItem = React.memo(({ prefix, onRemove }) => {
+  const { t } = useI18n()
   const isSelected = useSelector((state) => (state.git.selectedPrefixes || []).includes(prefix))
   const dispatch = useDispatch()
 
@@ -40,7 +42,7 @@ const PrefixItem = React.memo(({ prefix, onRemove }) => {
         <span className={styles.prefixText}>{prefix}</span>
       </div>
       <div className={styles.prefixActions}>
-        <CustomTooltip title="Copy prefix">
+        <CustomTooltip title={t('toolbar.copyPrefix')}>
           <CopyButton textToCopy={prefix} size={12} showCopiedText={false} />
         </CustomTooltip>
         <button
@@ -58,6 +60,7 @@ const PrefixItem = React.memo(({ prefix, onRemove }) => {
 })
 
 const PrefixSetTabs = React.memo(() => {
+  const { t } = useI18n()
   const prefixSets = useSelector((state) => state.git.prefixSets || [])
   const activePrefixSet = useSelector((state) => state.git.activePrefixSet ?? 0)
   const dispatch = useDispatch()
@@ -72,7 +75,7 @@ const PrefixSetTabs = React.memo(() => {
             e.stopPropagation()
             dispatch(setActivePrefixSet(idx))
           }}
-          title={`Switch to ${set.name}`}
+          title={t('toolbar.switchTo', { name: set.name })}
         >
           {set.name}
         </button>
@@ -94,6 +97,7 @@ const PrefixList = React.memo(({ onRemove }) => {
 })
 
 export const AppToolbar = () => {
+  const { t, language, setLanguage } = useI18n()
   const [activeMenu, setActiveMenu] = useState(null)
   const mergeMenuRef = useRef(null)
   const viewMenuRef = useRef(null)
@@ -191,7 +195,7 @@ export const AppToolbar = () => {
             <span className={styles.toggleCheckbox} />
             <div className={styles.toggleLabelContainer}>
               <Clock size={14} />
-              <span className={styles.toggleLabel}>History</span>
+              <span className={styles.toggleLabel}>{t('toolbar.history')}</span>
             </div>
           </label>
         </div>
@@ -203,10 +207,10 @@ export const AppToolbar = () => {
       >
         <span className={styles.menuLabel} onClick={() => toggleMenu('view')}>
           <Eye size={14} style={{ marginRight: '6px' }} />
-          View
+          {t('toolbar.view')}
         </span>
         <div className={styles.menuContent}>
-          <CustomTooltip title="View staged changes diff">
+          <CustomTooltip title={t('toolbar.cachedDiffTip')}>
             <button
               className={styles.menuItem}
               onClick={(e) => {
@@ -214,7 +218,7 @@ export const AppToolbar = () => {
                 handleShowDiff()
               }}
             >
-              Cached Diff
+              {t('toolbar.cachedDiff')}
             </button>
           </CustomTooltip>
         </div>
@@ -226,15 +230,11 @@ export const AppToolbar = () => {
       >
         <span className={styles.menuLabel} onClick={() => toggleMenu('merge')}>
           <GitMerge size={14} style={{ marginRight: '6px' }} />
-          Merge
+          {t('toolbar.merge')}
         </span>
         <div className={styles.menuContent}>
           <CustomTooltip
-            title={
-              hasMergeInProgress
-                ? 'Conclude the merge (runs `git merge --continue`)'
-                : 'No merge in progress'
-            }
+            title={hasMergeInProgress ? t('toolbar.continueMergeTip') : t('toolbar.noMerge')}
           >
             <button
               className={`${styles.menuItem} ${hasMergeInProgress ? styles.active : styles.disabled}`}
@@ -245,13 +245,11 @@ export const AppToolbar = () => {
               }}
               disabled={!hasMergeInProgress}
             >
-              Continue Merge
+              {t('toolbar.continueMerge')}
             </button>
           </CustomTooltip>
           <CustomTooltip
-            title={
-              hasMergeInProgress ? 'Abort the current merge operation' : 'No merge in progress'
-            }
+            title={hasMergeInProgress ? t('toolbar.abortMergeTip') : t('toolbar.noMerge')}
           >
             <button
               className={`${styles.menuItem} ${styles.mergeAbortBtn} ${hasMergeInProgress ? styles.active : styles.disabled}`}
@@ -262,7 +260,7 @@ export const AppToolbar = () => {
               }}
               disabled={!hasMergeInProgress}
             >
-              Abort Merge
+              {t('toolbar.abortMerge')}
             </button>
           </CustomTooltip>
         </div>
@@ -274,7 +272,7 @@ export const AppToolbar = () => {
       >
         <span className={styles.menuLabel} onClick={() => toggleMenu('prefixes')}>
           <Type size={14} style={{ marginRight: '6px' }} />
-          Prefixes
+          {t('toolbar.prefixes')}
         </span>
         <div className={styles.menuContent}>
           <PrefixSetTabs />
@@ -283,7 +281,7 @@ export const AppToolbar = () => {
               type="text"
               value={newPrefix}
               onChange={(e) => setNewPrefix(e.target.value)}
-              placeholder="Add prefix..."
+              placeholder={t('toolbar.addPrefix')}
               onKeyDown={(e) => e.key === 'Enter' && handleAddPrefix(e)}
               onClick={(e) => e.stopPropagation()}
             />
@@ -293,6 +291,22 @@ export const AppToolbar = () => {
           </div>
           <PrefixList onRemove={handleRemovePrefix} />
         </div>
+      </div>
+      <div className={styles.langPicker}>
+        <Languages size={14} />
+        <select
+          className={styles.langSelect}
+          value={language}
+          onChange={(e) => setLanguage(e.target.value)}
+          aria-label={t('language.menu')}
+          title={t('language.menu')}
+        >
+          {LANGUAGES.map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.label}
+            </option>
+          ))}
+        </select>
       </div>
       <DiffModal show={showDiffModal} diff={cachedDiff} onClose={handleCloseDiff} />
     </div>

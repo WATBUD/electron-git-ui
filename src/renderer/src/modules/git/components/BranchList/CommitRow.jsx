@@ -6,6 +6,7 @@ import { TagBadge } from '../Tag'
 import tagStyles from '../Tag/Tag.module.css'
 import { commitIndentStyle } from './branchTree'
 import styles from './BranchList.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 // Dot border colour on a commit row (one colour only, first match wins):
 //   pink  = committed locally but not pushed yet
@@ -19,15 +20,15 @@ const commitDotClass = (commit, branch) => {
 }
 
 // Tooltip explaining what the dot on a commit row means.
-const commitDotTitle = (commit, branch) => {
-  if (commit.unpushed) return '尚未 push：這個 commit 只存在本地，還沒推到遠端'
-  if (commit.isHead) return '目前所在 (HEAD)：你現在 checkout 的位置，已 push'
+const commitDotTitle = (commit, branch, t) => {
+  if (commit.unpushed) return t('commitDot.unpushed')
+  if (commit.isHead) return t('commitDot.head')
   if (commit.branches?.local?.includes(branch)) {
-    return `本地最新點：本地 ${branch} 目前指到這裡，已 push`
+    return t('commitDot.localTip', { branch })
   }
-  if (commit.isUpstreamTip) return '已 push 的位置：遠端分支目前指到這個 commit'
-  if (commit.unpulled) return '遠端新 commit：已在遠端，本地還沒 pull'
-  return '歷史 commit'
+  if (commit.isUpstreamTip) return t('commitDot.upstreamTip')
+  if (commit.unpulled) return t('commitDot.unpulled')
+  return t('commitDot.history')
 }
 
 /**
@@ -55,6 +56,7 @@ const CommitRowImpl = ({
   onTipMove,
   onTipHide
 }) => {
+  const t = useT()
   const handleClick = useCallback(() => {
     onTipHide()
     onView(commit)
@@ -69,8 +71,8 @@ const CommitRowImpl = ({
   )
 
   const handleMouseEnter = useCallback(
-    (e) => onTipShow(e, commitDotTitle(commit, branch)),
-    [onTipShow, commit, branch]
+    (e) => onTipShow(e, commitDotTitle(commit, branch, t)),
+    [onTipShow, commit, branch, t]
   )
 
   const info = commit.branches

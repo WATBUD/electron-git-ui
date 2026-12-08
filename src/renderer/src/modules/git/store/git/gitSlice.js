@@ -250,6 +250,18 @@ const gitSlice = createSlice({
       state.projects = state.projects.filter((p) => p !== action.payload)
       saveToStorage(STORAGE_KEYS.PROJECTS, state.projects)
     },
+    // Point an existing project at a new folder, keeping its position in the list.
+    // If the new path is already listed, the old entry is simply dropped.
+    relocateProject: (state, action) => {
+      const { oldPath, newPath } = action.payload || {}
+      if (!oldPath || !newPath || oldPath === newPath) return
+      if (state.projects.includes(newPath)) {
+        state.projects = state.projects.filter((p) => p !== oldPath)
+      } else {
+        state.projects = state.projects.map((p) => (p === oldPath ? newPath : p))
+      }
+      saveToStorage(STORAGE_KEYS.PROJECTS, state.projects)
+    },
     reorderProjects: (state, action) => {
       state.projects = action.payload
       saveToStorage(STORAGE_KEYS.PROJECTS, state.projects)
@@ -666,7 +678,7 @@ const gitSlice = createSlice({
         state.loadingMessage = ''
         state.stashLoading = false
         state.stashes = action.payload?.data ?? []
-        state.selectedStashDiff = null // 重載列表時清除預覽
+        state.selectedStashDiff = null // clear the preview when the list reloads
       })
       .addCase(loadStashes.rejected, (state, action) => {
         state.loadingMessage = ''
@@ -767,6 +779,7 @@ export const {
   setActivePrefixSet,
   addProject,
   removeProject,
+  relocateProject,
   reorderProjects,
   setSelectedFileDiff,
   showResultDialog,
