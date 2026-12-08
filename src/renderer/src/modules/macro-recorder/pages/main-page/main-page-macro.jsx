@@ -4,9 +4,11 @@ import { DeleteOutlined } from '@ant-design/icons';
 import Toolbar from '../../layout/Toolbar';
 import { Outlet } from 'react-router-dom';
 import './main-page-macro.css';
+import { useT } from '@renderer/shared/i18n';
 
 
 export const MainPageMacro = () => {
+  const t = useT();
   const [isRecording, setIsRecording] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [recordedActions, setRecordedActions] = useState([]);
@@ -36,7 +38,7 @@ export const MainPageMacro = () => {
 
       window.macroAPI.onMacroFinished(() => {
         setIsPlaying(false);
-        message.success('Macro finished playing');
+        message.success(t('macro.finished'));
       });
     }
 
@@ -49,14 +51,14 @@ export const MainPageMacro = () => {
 
   const startRecording = () => {
     if (!window.macroAPI) {
-      message.error('Macro API not available');
+      message.error(t('macro.apiUnavailable'));
       return;
     }
     
     setIsRecording(true);
     setRecordedActions([]);
     window.macroAPI.startRecording();
-    message.info('Recording started. Perform your actions...');
+    message.info(t('macro.recordingStarted'));
   };
 
   const stopRecording = () => {
@@ -64,17 +66,17 @@ export const MainPageMacro = () => {
     
     setIsRecording(false);
     window.macroAPI.stopRecording();
-    message.success('Recording stopped');
+    message.success(t('macro.recordingStopped'));
   };
 
   const playMacro = () => {
     if (recordedActions.length === 0) {
-      message.warning('No actions recorded to play');
+      message.warning(t('macro.noActionsToPlay'));
       return;
     }
     
     if (!window.macroAPI) {
-      message.error('Macro API not available');
+      message.error(t('macro.apiUnavailable'));
       return;
     }
     
@@ -85,7 +87,7 @@ export const MainPageMacro = () => {
       loop,
       speed
     });
-    message.info('Playing macro...');
+    message.info(t('macro.playing'));
   };
 
   const stopPlaying = () => {
@@ -93,12 +95,12 @@ export const MainPageMacro = () => {
     
     setIsPlaying(false);
     window.macroAPI.stopMacro();
-    message.info('Stopped macro');
+    message.info(t('macro.stopped'));
   };
 
   const saveMacro = () => {
     if (!macroName.trim()) {
-      message.warning('Please enter a name for the macro');
+      message.warning(t('macro.enterName'));
       return;
     }
     
@@ -113,7 +115,7 @@ export const MainPageMacro = () => {
     setSavedMacros(updatedMacros);
     localStorage.setItem('savedMacros', JSON.stringify(updatedMacros));
     setMacroName('');
-    message.success('Macro saved successfully');
+    message.success(t('macro.saved'));
   };
 
   const loadMacro = (macro) => {
@@ -131,22 +133,22 @@ export const MainPageMacro = () => {
       setSelectedMacro(null);
       setRecordedActions([]);
     }
-    message.success('Macro deleted');
+    message.success(t('macro.deleted'));
   };
 
   const refreshWindowList = async () => {
     if (!window.macroAPI) {
-      message.error('Macro API not available');
+      message.error(t('macro.apiUnavailable'));
       return;
     }
     
     try {
       const windows = await window.macroAPI.getWindowList();
       setAvailableWindows(windows);
-      message.success(`Found ${windows.length} window(s)`);
+      message.success(t('macro.foundWindows', { n: windows.length }));
     } catch (error) {
       console.error('Failed to get window list:', error);
-      message.error('Failed to get window list');
+      message.error(t('macro.windowListFailed'));
     }
   };
 
@@ -155,7 +157,7 @@ export const MainPageMacro = () => {
     if (window) {
       setSelectedWindowId(windowId);
       setTargetWindow(window.title);
-      message.success(`Selected window: ${window.title}`);
+      message.success(t('macro.selectedWindow', { title: window.title }));
     }
   };
 
@@ -164,7 +166,7 @@ export const MainPageMacro = () => {
       <div className="macro-content">
         <div className="macro-recorder-container">
           <Card 
-            title="Macro Recorder" 
+            title={t('macro.title')} 
             className="recorder-card"
             bodyStyle={{ padding: '16px' }}
           >
@@ -194,7 +196,7 @@ export const MainPageMacro = () => {
             
             <div className="actions-panel">
               <div className="actions-header">
-                <h3>Recorded Actions: {recordedActions.length}</h3>
+                <h3>{t('macro.recordedActions', { n: recordedActions.length })}</h3>
                 {recordedActions.length > 0 && (
                   <Button 
                     type="link" 
@@ -202,7 +204,7 @@ export const MainPageMacro = () => {
                     onClick={() => setRecordedActions([])}
                     disabled={isRecording || isPlaying}
                   >
-                    Clear All
+                    {t('macro.clearAll')}
                   </Button>
                 )}
               </div>
@@ -215,13 +217,13 @@ export const MainPageMacro = () => {
                         <span className="action-type">{action.type}</span>
                         <span className="action-details">
                           {action.type === 'keydown' || action.type === 'keyup' ? (
-                            <span>Keycode: <strong>{action.keycode}</strong></span>
+                            <span>{t('macro.keycode')} <strong>{action.keycode}</strong></span>
                           ) : action.type === 'mousedown' || action.type === 'mouseup' ? (
-                            <span>Button: <strong>{action.button}</strong>, X: {action.x}, Y: {action.y}</span>
+                            <span>{t('macro.button')} <strong>{action.button}</strong>, X: {action.x}, Y: {action.y}</span>
                           ) : action.type === 'mousemove' ? (
                             <span>X: {action.x}, Y: {action.y}</span>
                           ) : action.type === 'wheel' ? (
-                            <span>Rotation: {action.rotation}, Direction: {action.direction}</span>
+                            <span>{t('macro.rotation')} {action.rotation}, {t('macro.direction')} {action.direction}</span>
                           ) : (
                             JSON.stringify(action)
                           )}
@@ -232,7 +234,7 @@ export const MainPageMacro = () => {
                   </div>
                 ) : (
                   <div className="empty-state">
-                    <p>No actions recorded yet. Click 'Record' to start.</p>
+                    <p>{t('macro.emptyActions')}</p>
                   </div>
                 )}
               </div>
@@ -240,14 +242,14 @@ export const MainPageMacro = () => {
           </Card>
           
           <Card 
-            title="Saved Macros" 
+            title={t('macro.savedMacros')} 
             className="saved-macros"
             bodyStyle={{ padding: '16px' }}
           >
             <List
               itemLayout="horizontal"
               dataSource={savedMacros}
-              locale={{ emptyText: 'No saved macros' }}
+              locale={{ emptyText: t('macro.noSaved') }}
               renderItem={macro => (
                 <List.Item 
                   onClick={() => loadMacro(macro)}
@@ -265,7 +267,10 @@ export const MainPageMacro = () => {
                 >
                   <List.Item.Meta
                     title={macro.name}
-                    description={`${macro.actions.length} actions | ${new Date(macro.createdAt).toLocaleString()}`}
+                    description={t('macro.actionsMeta', {
+                      n: macro.actions.length,
+                      date: new Date(macro.createdAt).toLocaleString()
+                    })}
                   />
                 </List.Item>
               )}

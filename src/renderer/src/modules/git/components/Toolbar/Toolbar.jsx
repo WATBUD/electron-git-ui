@@ -29,22 +29,22 @@ import { useT } from '@renderer/shared/i18n'
 const PULL_STRATEGIES = [
   {
     key: 'merge',
-    label: 'Merge',
-    short: 'Merge',
+    labelKey: 'toolbarMsg.strategy.merge',
+    shortKey: 'toolbarMsg.strategy.mergeShort',
     icon: GitMerge,
     hintKey: 'pull.merge.hint'
   },
   {
     key: 'rebase',
-    label: 'Rebase',
-    short: 'Rebase',
+    labelKey: 'toolbarMsg.strategy.rebase',
+    shortKey: 'toolbarMsg.strategy.rebaseShort',
     icon: GitBranch,
     hintKey: 'pull.rebase.hint'
   },
   {
     key: 'ff-only',
-    label: 'Fast-forward only',
-    short: 'FF',
+    labelKey: 'toolbarMsg.strategy.ffOnly',
+    shortKey: 'toolbarMsg.strategy.ffOnlyShort',
     icon: FastForward,
     hintKey: 'pull.ffOnly.hint'
   }
@@ -185,7 +185,7 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
   }
 
   const getProjectName = (path) => {
-    return path ? path.split(/[/\\]/).pop() : 'No Repository'
+    return path ? path.split(/[/\\]/).pop() : t('toolbarMsg.noRepository')
   }
 
   const handleFetch = () => {
@@ -233,18 +233,18 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
               onClick={() => handlePull(pullStrategy)}
               className={styles.toolbarBtn}
               disabled={loading}
-              title={`Pull from remote (${activeStrategy.label}). Click the arrow to choose a strategy.`}
+              title={t('toolbarMsg.pullTip', { strategy: t(activeStrategy.labelKey) })}
             >
               <span className={styles.toolbarIcon}>
                 <Download size={14} />
               </span>
-              <span className={styles.toolbarText}>Pull</span>
-              <span className={styles.pullStrategyTag}>{activeStrategy.short}</span>
+              <span className={styles.toolbarText}>{t('toolbarMsg.pull')}</span>
+              <span className={styles.pullStrategyTag}>{t(activeStrategy.shortKey)}</span>
               <span
                 className={styles.pullCaret}
                 role="button"
                 tabIndex={0}
-                title="Choose pull strategy"
+                title={t('toolbarMsg.choosePullStrategy')}
                 onClick={(e) => {
                   e.stopPropagation()
                   togglePullMenu()
@@ -281,7 +281,7 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
                         <Icon size={14} className={styles.pullMenuIcon} />
                         <span className={styles.pullMenuText}>
                           <span className={styles.pullMenuLabel}>
-                            {s.label}
+                            {t(s.labelKey)}
                             {s.key === pullStrategy && (
                               <Check size={12} className={styles.pullMenuCheck} />
                             )}
@@ -299,46 +299,46 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
             onClick={() => setShowPushDialog(true)}
             className={styles.toolbarBtn}
             disabled={loading}
-            title="Push to remote"
+            title={t('toolbarMsg.pushTip')}
           >
             <span className={styles.toolbarIcon}>
               <Upload size={14} />
             </span>
-            <span className={styles.toolbarText}>Push</span>
+            <span className={styles.toolbarText}>{t('toolbarMsg.push')}</span>
           </button>
           <button
             onClick={() => setShowFetchDialog(true)}
             className={styles.toolbarBtn}
             disabled={loading}
-            title="Fetch from remote"
+            title={t('toolbarMsg.fetchTip')}
           >
             <span className={styles.toolbarIcon}>
               <RefreshCw size={14} />
             </span>
-            <span className={styles.toolbarText}>Fetch</span>
+            <span className={styles.toolbarText}>{t('toolbarMsg.fetch')}</span>
           </button>
           <button
             onClick={() => setShowCommitDialog(true)}
             className={styles.toolbarBtn}
             disabled={loading}
-            title="Commit changes"
+            title={t('toolbarMsg.commitTip')}
           >
             <span className={styles.toolbarIcon}>
               <GitCommit size={14} />
             </span>
-            <span className={styles.toolbarText}>Commit</span>
+            <span className={styles.toolbarText}>{t('toolbarMsg.commit')}</span>
           </button>
 
           <button
             onClick={() => setShowStashDialog(true)}
             className={styles.toolbarBtn}
             disabled={loading}
-            title="Stash changes"
+            title={t('toolbarMsg.stashTip')}
           >
             <span className={styles.toolbarIcon}>
               <Archive size={14} />
             </span>
-            <span className={styles.toolbarText}>Stash</span>
+            <span className={styles.toolbarText}>{t('toolbarMsg.stash')}</span>
           </button>
         </div>
 
@@ -358,11 +358,11 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
             title={
               userConfig?.name || userConfig?.email
                 ? `${userConfig?.name || ''} <${userConfig?.email || ''}>`
-                : 'Set commit author'
+                : t('toolbarMsg.setCommitAuthor')
             }
           >
             <User size={12} className={styles.authorIcon} />
-            <span className={styles.authorName}>{userConfig?.name || 'Set author'}</span>
+            <span className={styles.authorName}>{userConfig?.name || t('toolbarMsg.setAuthor')}</span>
             {userConfig?.email && <span className={styles.authorEmail}>{userConfig.email}</span>}
           </button>
 
@@ -373,7 +373,7 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
                 onPick={(a) => setAuthorDraft({ name: a.name, email: a.email })}
               />
               <div className={styles.authorField}>
-                <label className={styles.authorLabel}>Name</label>
+                <label className={styles.authorLabel}>{t('toolbarMsg.name')}</label>
                 <div className={styles.authorInputWrapper}>
                   <input
                     type="text"
@@ -389,14 +389,14 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
                   />
                   <CopyButton
                     textToCopy={authorDraft.name || ''}
-                    title="Copy name"
+                    title={t('toolbarMsg.copyName')}
                     size={12}
                     className={styles.authorCopyBtn}
                   />
                 </div>
               </div>
               <div className={styles.authorField}>
-                <label className={styles.authorLabel}>Email</label>
+                <label className={styles.authorLabel}>{t('toolbarMsg.email')}</label>
                 <div className={styles.authorInputWrapper}>
                   <input
                     type="email"
@@ -411,7 +411,7 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
                   />
                   <CopyButton
                     textToCopy={authorDraft.email || ''}
-                    title="Copy email"
+                    title={t('toolbarMsg.copyEmail')}
                     size={12}
                     className={styles.authorCopyBtn}
                   />
@@ -423,7 +423,7 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
                   className={styles.authorCancelBtn}
                   onClick={() => setShowAuthorEditor(false)}
                 >
-                  Cancel
+                  {t('ui.cancel')}
                 </button>
                 <button
                   type="button"
@@ -431,7 +431,7 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
                   onClick={handleSaveAuthor}
                   disabled={authorSaving}
                 >
-                  {authorSaving ? 'Saving…' : 'Save'}
+                  {authorSaving ? t('toolbarMsg.saving') : t('toolbarMsg.save')}
                 </button>
               </div>
             </div>
@@ -443,10 +443,10 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
         <ModalPortal>
           <div className={styles.dialogOverlay} onClick={() => setShowFetchDialog(false)}>
             <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
-              <h3>Fetch Options</h3>
+              <h3>{t('toolbarMsg.fetchOptions')}</h3>
               <div className={styles.dialogContent}>
                 <label className={styles.checkboxLabel}>
-                  <span>Prune remote branches</span>
+                  <span>{t('toolbarMsg.pruneRemote')}</span>
                   <div style={{ position: 'relative' }}>
                     <input
                       type="checkbox"
@@ -467,10 +467,10 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
               </div>
               <div className={styles.dialogButtons}>
                 <button onClick={() => setShowFetchDialog(false)} className={styles.cancelBtn}>
-                  Cancel
+                  {t('ui.cancel')}
                 </button>
                 <button onClick={handleFetch} disabled={loading} className={styles.confirmBtn}>
-                  Fetch
+                  {t('toolbarMsg.fetch')}
                 </button>
               </div>
             </div>
@@ -482,10 +482,10 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
         <ModalPortal>
           <div className={styles.dialogOverlay} onClick={() => setShowPushDialog(false)}>
             <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
-              <h3>Push Options</h3>
+              <h3>{t('toolbarMsg.pushOptions')}</h3>
               <div className={styles.dialogContent}>
                 <label className={styles.checkboxLabel}>
-                  <span>Force Push</span>
+                  <span>{t('toolbarMsg.forcePush')}</span>
                   <div style={{ position: 'relative' }}>
                     <input
                       type="checkbox"
@@ -509,16 +509,16 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
                       size={14}
                       style={{ marginRight: '8px', verticalAlign: 'middle' }}
                     />
-                    Warning: Force push will overwrite remote changes. Use with caution!
+                    {t('toolbarMsg.forcePushWarning')}
                   </div>
                 )}
               </div>
               <div className={styles.dialogButtons}>
                 <button onClick={() => setShowPushDialog(false)} className={styles.cancelBtn}>
-                  Cancel
+                  {t('ui.cancel')}
                 </button>
                 <button onClick={handlePush} disabled={loading} className={styles.confirmBtn}>
-                  Push
+                  {t('toolbarMsg.push')}
                 </button>
               </div>
             </div>
@@ -541,18 +541,18 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
         <ModalPortal>
           <div className={styles.dialogOverlay} onClick={() => setShowStashDialog(false)}>
             <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
-              <h3>Stash Options</h3>
+              <h3>{t('toolbarMsg.stashOptions')}</h3>
               <div className={styles.dialogContent}>
                 <input
                   type="text"
                   value={stashMessage}
                   onChange={(e) => setStashMessage(e.target.value)}
-                  placeholder="Stash message (optional)..."
+                  placeholder={t('toolbarMsg.stashMessagePlaceholder')}
                   className={styles.stashMessageInput}
                   autoFocus
                 />
                 <label className={styles.checkboxLabel}>
-                  <span>Also stash staged changes</span>
+                  <span>{t('toolbarMsg.stashStaged')}</span>
                   <div style={{ position: 'relative' }}>
                     <input
                       type="checkbox"
@@ -576,16 +576,16 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
                     style={{ marginRight: '8px', verticalAlign: 'middle' }}
                   />
                   {includeStaged
-                    ? 'Staged and unstaged changes will be stashed together.'
-                    : 'Only unstaged changes go into the stash. Staged changes stay in the index.'}
+                    ? t('toolbarMsg.stashStagedInfo')
+                    : t('toolbarMsg.stashUnstagedInfo')}
                 </div>
               </div>
               <div className={styles.dialogButtons}>
                 <button onClick={() => setShowStashDialog(false)} className={styles.cancelBtn}>
-                  Cancel
+                  {t('ui.cancel')}
                 </button>
                 <button onClick={handleStash} disabled={loading} className={styles.confirmBtn}>
-                  Stash
+                  {t('toolbarMsg.stash')}
                 </button>
               </div>
             </div>

@@ -1,12 +1,14 @@
 import React, { useState, forwardRef } from 'react'
 import { Copy, Check } from 'lucide-react'
 import styles from './CopyButton.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 export const CopyButton = forwardRef(
   (
-    { textToCopy, title = 'Copy', size = 14, className = '', showCopiedText = false, ...props },
+    { textToCopy, title, size = 14, className = '', showCopiedText = false, ...props },
     ref
   ) => {
+    const t = useT()
     const [copied, setCopied] = useState(false)
 
     const handleCopy = async (e) => {
@@ -33,11 +35,11 @@ export const CopyButton = forwardRef(
         ref={ref}
         onClick={handleCopy}
         className={`${styles.copyButton} ${copied ? styles.copied : ''} ${resolvedClassName}`}
-        title={title}
+        title={title ?? t('ui.copy')}
         {...props}
       >
         {copied ? <Check size={size} /> : <Copy size={size} />}
-        {showCopiedText && copied && <span className={styles.copiedText}>Copied!</span>}
+        {showCopiedText && copied && <span className={styles.copiedText}>{t('ui.copied')}</span>}
       </button>
     )
   }

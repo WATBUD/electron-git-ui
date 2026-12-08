@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Upload, Copy, Trash2 } from 'lucide-react'
 import { copyToClipboard } from '../BranchList/menuShared'
 import branchStyles from '../BranchList/BranchList.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 /**
  * Right-positioned submenu listing actions for a single tag.
@@ -28,6 +29,7 @@ export const TagSubmenu = ({
   onRequestDeleteTag,
   onRefreshCommits
 }) => {
+  const t = useT()
   const [isPushing, setIsPushing] = useState(false)
   if (!tagName) return null
 
@@ -35,9 +37,9 @@ export const TagSubmenu = ({
   const isRemoteOnly = remoteOnlyTags.includes(tagName)
   const isDivergent = divergentTags.includes(tagName)
   const deleteOptions = [
-    { mode: 'local', label: 'Delete Local Tag' },
-    { mode: 'remote', label: 'Delete Remote Tag' },
-    { mode: 'both', label: 'Delete Local + Remote' }
+    { mode: 'local', label: 'tag.deleteLocal' },
+    { mode: 'remote', label: 'tag.deleteRemote' },
+    { mode: 'both', label: 'tag.deleteBoth' }
   ]
   const visibleDelete =
     isLocalOnly || isDivergent
@@ -75,7 +77,7 @@ export const TagSubmenu = ({
             disabled={isPushing}
           >
             <Upload size={14} />
-            <span>{isPushing ? 'Pushing...' : 'Push to origin'}</span>
+            <span>{isPushing ? t('tag.pushing') : t('tag.pushToOrigin')}</span>
           </button>
         )}
         <button
@@ -88,7 +90,7 @@ export const TagSubmenu = ({
           }}
         >
           <Copy size={14} />
-          <span>Copy Tag Name</span>
+          <span>{t('tag.copyName')}</span>
         </button>
         {visibleDelete.map(({ mode, label }) => (
           <button
@@ -103,7 +105,7 @@ export const TagSubmenu = ({
             style={{ color: '#ff3b30' }}
           >
             <Trash2 size={14} />
-            <span>{label}</span>
+            <span>{t(label)}</span>
           </button>
         ))}
       </div>

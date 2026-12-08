@@ -1,12 +1,17 @@
 import React from 'react'
 import { Tag } from 'lucide-react'
+import { useT, t as translate } from '@renderer/shared/i18n'
 import styles from './Tag.module.css'
 
 /**
  * Single source of truth for tag "variant" classification.
  * Returns the CSS class + title text given the four tag sets.
  */
-export const classifyTag = (tagName, { localOnlyTags, remoteOnlyTags, divergentTags }) => {
+export const classifyTag = (
+  tagName,
+  { localOnlyTags, remoteOnlyTags, divergentTags },
+  t = translate
+) => {
   const isDivergent = divergentTags?.includes(tagName)
   const isLocalOnly = localOnlyTags?.includes(tagName)
   const isRemoteOnly = remoteOnlyTags?.includes(tagName)
@@ -19,12 +24,12 @@ export const classifyTag = (tagName, { localOnlyTags, remoteOnlyTags, divergentT
         : styles.synced
 
   const title = isDivergent
-    ? `${tagName} (Divergent — local & remote point to different commits)`
+    ? `${tagName} (${t('tag.divergent')})`
     : isRemoteOnly
-      ? `${tagName} (Remote only)`
+      ? `${tagName} (${t('tag.remoteOnly')})`
       : isLocalOnly
-        ? `${tagName} (Local only)`
-        : `${tagName} (Synced)`
+        ? `${tagName} (${t('tag.localOnly')})`
+        : `${tagName} (${t('tag.synced')})`
   return { variant, title, isDivergent, isLocalOnly, isRemoteOnly }
 }
 
@@ -43,11 +48,16 @@ export const TagBadge = React.memo(function TagBadge({
   onClick,
   className: extraClassName = ''
 }) {
-  const { variant, title } = classifyTag(tag, {
-    localOnlyTags,
-    remoteOnlyTags,
-    divergentTags
-  })
+  const t = useT()
+  const { variant, title } = classifyTag(
+    tag,
+    {
+      localOnlyTags,
+      remoteOnlyTags,
+      divergentTags
+    },
+    t
+  )
   const baseClass = inline ? styles.commitTag : styles.tagBadge
   return (
     <span

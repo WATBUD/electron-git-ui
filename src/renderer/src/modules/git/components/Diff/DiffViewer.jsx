@@ -190,7 +190,7 @@ export const DiffViewer = ({
             {imgPreview.status === 'ready' ? (
               <img src={imgPreview.url} alt={selectedPath} className={styles.imagePreviewImg} />
             ) : (
-              <div className={styles.empty}>Loading image…</div>
+              <div className={styles.empty}>{t('page.diff.loadingImage')}</div>
             )}
           </div>
         ) : selectedFile ? (
@@ -202,7 +202,7 @@ export const DiffViewer = ({
             ))}
           </pre>
         ) : (
-          <div className={styles.empty}>Select a file to view its diff</div>
+          <div className={styles.empty}>{t('page.diff.selectFile')}</div>
         )}
       </div>
 

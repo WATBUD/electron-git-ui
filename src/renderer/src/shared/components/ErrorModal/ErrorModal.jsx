@@ -2,8 +2,10 @@ import React, { useState } from 'react'
 import PropTypes from 'prop-types'
 import { Copy, Check } from 'lucide-react'
 import styles from './ErrorModal.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 export const ErrorModal = ({ error, onClose, show = false }) => {
+  const t = useT()
   const [copied, setCopied] = useState(false)
 
   if (!show || !error) return null
@@ -24,22 +26,22 @@ export const ErrorModal = ({ error, onClose, show = false }) => {
     <div className={styles.errorModalOverlay} onClick={handleClose}>
       <div className={styles.errorModalContent} onClick={(e) => e.stopPropagation()}>
         <div className={styles.errorModalHeader}>
-          <h3>⚠️ Error</h3>
+          <h3>⚠️ {t('ui.error')}</h3>
           <button
             className={`${styles.copyErrorBtn} ${copied ? styles.copied : ''}`}
             onClick={handleCopy}
-            title="Copy error message"
+            title={t('ui.copyError')}
             type="button"
           >
             {copied ? (
               <>
                 <Check size={16} />
-                <span>Copied!</span>
+                <span>{t('ui.copied')}</span>
               </>
             ) : (
               <>
                 <Copy size={16} />
-                <span>Copy</span>
+                <span>{t('ui.copy')}</span>
               </>
             )}
           </button>
@@ -49,7 +51,7 @@ export const ErrorModal = ({ error, onClose, show = false }) => {
         </div>
         <div className={styles.errorModalFooter}>
           <button className={styles.errorModalOkBtn} onClick={handleClose} type="button">
-            OK
+            {t('ui.ok')}
           </button>
         </div>
       </div>

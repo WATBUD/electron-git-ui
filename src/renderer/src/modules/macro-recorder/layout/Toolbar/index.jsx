@@ -7,6 +7,7 @@ import {
   ReloadOutlined, 
   WindowsOutlined 
 } from '@ant-design/icons';
+import { useT } from '@renderer/shared/i18n';
 
 const { Option } = Select;
 
@@ -33,13 +34,14 @@ export const Toolbar = ({
   onRefreshWindowList,
   onWindowSelect
 }) => {
+  const t = useT();
   const handleWindowSelect = (windowId) => {
     setSelectedWindowId(windowId);
     const window = availableWindows.find(w => w.id === windowId);
     if (window) {
       setTargetWindow(window.title);
       onWindowSelect?.(window);
-      message.success(`Selected window: ${window.title}`);
+      message.success(t('macro.selectedWindow', { title: window.title }));
     }
   };
 
@@ -54,7 +56,7 @@ export const Toolbar = ({
             icon={<PlayCircleOutlined />}
             disabled={isPlaying}
           >
-            Record
+            {t('macro.record')}
           </Button>
         ) : (
           <Button 
@@ -62,7 +64,7 @@ export const Toolbar = ({
             onClick={onStopRecording}
             icon={<PauseCircleOutlined />}
           >
-            Stop
+            {t('macro.stop')}
           </Button>
         )}
         
@@ -73,7 +75,7 @@ export const Toolbar = ({
             disabled={recordedActions.length === 0 || isRecording}
             icon={<PlayCircleOutlined />}
           >
-            Play
+            {t('macro.play')}
           </Button>
         ) : (
           <Button 
@@ -81,7 +83,7 @@ export const Toolbar = ({
             icon={<PauseCircleOutlined />}
             disabled={isRecording}
           >
-            Stop
+            {t('macro.stop')}
           </Button>
         )}
         
@@ -91,11 +93,11 @@ export const Toolbar = ({
           disabled={recordedActions.length === 0 || isRecording || isPlaying}
           icon={<SaveOutlined />}
         >
-          Save Macro
+          {t('macro.saveMacro')}
         </Button>
         
         <Input
-          placeholder="Enter macro name"
+          placeholder={t('macro.namePlaceholder')}
           value={macroName}
           onChange={(e) => setMacroName(e.target.value)}
           style={{ width: 200 }}
@@ -108,20 +110,20 @@ export const Toolbar = ({
       <div className="macro-settings">
         <Space wrap>
           <div className="setting-group">
-            <span className="setting-label">Target Window:</span>
+            <span className="setting-label">{t('macro.targetWindow')}</span>
             <Space.Compact>
               <Button 
                 icon={<ReloadOutlined />}
                 onClick={onRefreshWindowList}
                 disabled={isRecording || isPlaying}
-                title="Refresh window list"
+                title={t('macro.refreshWindows')}
               />
               {availableWindows.length > 0 ? (
                 <Select
                   value={selectedWindowId}
                   onChange={handleWindowSelect}
                   style={{ width: 300 }}
-                  placeholder="Select a window"
+                  placeholder={t('macro.selectWindow')}
                   disabled={isRecording || isPlaying}
                   showSearch
                   filterOption={(input, option) =>
@@ -144,7 +146,7 @@ export const Toolbar = ({
                   value={targetWindow}
                   onChange={(e) => setTargetWindow(e.target.value)}
                   style={{ width: 200 }}
-                  placeholder="Window title or click refresh"
+                  placeholder={t('macro.windowPlaceholder')}
                   disabled={isRecording || isPlaying}
                 />
               )}
@@ -152,7 +154,7 @@ export const Toolbar = ({
           </div>
           
           <div className="setting-group">
-            <span className="setting-label">Speed:</span>
+            <span className="setting-label">{t('macro.speed')}</span>
             <Select 
               value={speed} 
               onChange={setSpeed}
@@ -168,7 +170,7 @@ export const Toolbar = ({
           </div>
           
           <div className="setting-group">
-            <span className="setting-label">Loop:</span>
+            <span className="setting-label">{t('macro.loop')}</span>
             <Switch 
               checked={loop} 
               onChange={setLoop}

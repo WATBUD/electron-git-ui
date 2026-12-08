@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { FolderGit2, Check } from 'lucide-react'
 import { openRepository } from '../../store/git/gitThunks'
 import styles from './WorktreeSwitcher.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 /* eslint-disable react/prop-types */
 
@@ -25,6 +26,7 @@ const baseName = (p) =>
  * to switch between in that case.
  */
 export const WorktreeSwitcher = ({ onSwitched }) => {
+  const t = useT()
   const dispatch = useDispatch()
   const worktrees = useSelector((s) => s.git.worktrees || [])
   const repoPath = useSelector((s) => s.git.repoPath)
@@ -42,9 +44,9 @@ export const WorktreeSwitcher = ({ onSwitched }) => {
 
   return (
     <div className={styles.worktreeBar}>
-      <div className={styles.worktreeBarLabel} title="Worktrees attached to this repo">
+      <div className={styles.worktreeBarLabel} title={t('worktree.barTip')}>
         <FolderGit2 size={13} />
-        <span>Worktrees</span>
+        <span>{t('worktree.label')}</span>
       </div>
       <div className={styles.worktreeChips}>
         {worktrees.map((wt) => {
@@ -57,14 +59,14 @@ export const WorktreeSwitcher = ({ onSwitched }) => {
               className={`${styles.worktreeChip} ${isCurrent ? styles.current : ''}`}
               disabled={isCurrent}
               onClick={() => handleSwitch(wt.path)}
-              title={`${wt.path}${wt.isMain ? '  (main worktree)' : ''}${
-                wt.isDetached ? '  (detached HEAD)' : ''
+              title={`${wt.path}${wt.isMain ? `  ${t('worktree.mainSuffix')}` : ''}${
+                wt.isDetached ? `  ${t('worktree.detachedSuffix')}` : ''
               }`}
             >
               {isCurrent && <Check size={11} className={styles.chipCheck} />}
               <span className={styles.chipLabel}>{label}</span>
-              {wt.isMain && <span className={styles.chipTag}>main</span>}
-              {wt.isDetached && <span className={styles.chipTag}>detached</span>}
+              {wt.isMain && <span className={styles.chipTag}>{t('worktree.main')}</span>}
+              {wt.isDetached && <span className={styles.chipTag}>{t('worktree.detached')}</span>}
             </button>
           )
         })}

@@ -127,7 +127,7 @@ export const AuthorPromptModal = ({ repoPath, onClose }) => {
                     onPick={(a) => setDraft({ name: a.name, email: a.email })}
                   />
                   <label>
-                    Name
+                    {t('page.field.name')}
                     <input
                       value={draft.name}
                       onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
@@ -137,7 +137,7 @@ export const AuthorPromptModal = ({ repoPath, onClose }) => {
                     />
                   </label>
                   <label>
-                    Email
+                    {t('page.field.email')}
                     <input
                       type="email"
                       value={draft.email}

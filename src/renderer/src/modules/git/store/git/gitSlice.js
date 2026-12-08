@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import { createSlice } from '@reduxjs/toolkit'
+import { t } from '@renderer/shared/i18n'
 import {
   loadCommitHistory,
   checkoutCommit,
@@ -280,7 +281,7 @@ const gitSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(loadCommitHistory.pending, (state) => {
-        state.loadingMessage = 'Loading commit history...'
+        state.loadingMessage = t('loading.history')
         state.error = null
       })
       .addCase(loadCommitHistory.fulfilled, (state, action) => {
@@ -302,7 +303,7 @@ const gitSlice = createSlice({
         state.error = action.payload
       })
       .addCase(mergeBranch.pending, (state) => {
-        state.loadingMessage = 'Merging branch...'
+        state.loadingMessage = t('loading.merge')
         state.error = null
       })
       .addCase(mergeBranch.fulfilled, (state) => {
@@ -314,7 +315,7 @@ const gitSlice = createSlice({
       })
 
       .addCase(renameBranch.pending, (state) => {
-        state.loadingMessage = 'Renaming branch...'
+        state.loadingMessage = t('loading.renameBranch')
         state.error = null
       })
       .addCase(renameBranch.fulfilled, (state) => {
@@ -357,7 +358,7 @@ const gitSlice = createSlice({
         state.divergentTagDetails = data.divergentTagDetails || []
       })
       .addCase(deleteTag.pending, (state) => {
-        state.loadingMessage = 'Deleting tag...'
+        state.loadingMessage = t('loading.deleteTag')
         state.error = null
       })
       .addCase(deleteTag.fulfilled, (state) => {
@@ -369,7 +370,7 @@ const gitSlice = createSlice({
         state.error = action.payload
       })
       .addCase(createTag.pending, (state) => {
-        state.loadingMessage = 'Creating tag...'
+        state.loadingMessage = t('loading.createTag')
         state.error = null
       })
       .addCase(createTag.fulfilled, (state) => {
@@ -415,7 +416,7 @@ const gitSlice = createSlice({
       })
       // loadBranches
       .addCase(loadBranches.pending, (state) => {
-        state.loadingMessage = 'Loading branches...'
+        state.loadingMessage = t('loading.branches')
         state.error = null
       })
       .addCase(loadBranches.fulfilled, (state, action) => {
@@ -448,7 +449,7 @@ const gitSlice = createSlice({
       })
       // createBranch
       .addCase(createBranch.pending, (state, action) => {
-        state.loadingMessage = `Creating branch...`
+        state.loadingMessage = t('loading.createBranch')
         state.error = null
       })
       .addCase(createBranch.fulfilled, (state, action) => {
@@ -460,7 +461,7 @@ const gitSlice = createSlice({
         state.error = action.payload
       })
       .addCase(checkoutBranch.pending, (state) => {
-        state.loadingMessage = 'Checking out branch...'
+        state.loadingMessage = t('loading.checkoutBranch')
         state.error = null
       })
       .addCase(checkoutBranch.fulfilled, (state) => {
@@ -472,7 +473,7 @@ const gitSlice = createSlice({
       })
       // deleteRemoteBranch
       .addCase(deleteRemoteBranch.pending, (state) => {
-        state.loadingMessage = 'Deleting remote branch...'
+        state.loadingMessage = t('loading.deleteRemoteBranch')
         state.error = null
       })
       .addCase(deleteRemoteBranch.fulfilled, (state) => {
@@ -484,7 +485,7 @@ const gitSlice = createSlice({
       })
       // fetchFromRemote
       .addCase(fetchFromRemote.pending, (state) => {
-        state.loadingMessage = 'Fetching from remote...'
+        state.loadingMessage = t('thunk.ffFetching')
         state.error = null
       })
       .addCase(fetchFromRemote.fulfilled, (state) => {
@@ -496,7 +497,7 @@ const gitSlice = createSlice({
       })
       // fastForwardAllBranches
       .addCase(fastForwardAllBranches.pending, (state) => {
-        state.loadingMessage = 'Running Fast-Forward All...'
+        state.loadingMessage = t('thunk.ffRunning')
         state.error = null
       })
       .addCase(fastForwardAllBranches.fulfilled, (state) => {
@@ -513,7 +514,7 @@ const gitSlice = createSlice({
       })
       // pullFromRemote
       .addCase(pullFromRemote.pending, (state) => {
-        state.loadingMessage = 'Pulling from remote...'
+        state.loadingMessage = t('loading.pull')
         state.error = null
       })
       .addCase(pullFromRemote.fulfilled, (state) => {
@@ -524,7 +525,7 @@ const gitSlice = createSlice({
         state.error = action.payload
       })
       .addCase(pushToRemote.pending, (state) => {
-        state.loadingMessage = 'Pushing to remote...'
+        state.loadingMessage = t('loading.push')
         state.error = null
       })
       .addCase(pushToRemote.fulfilled, (state) => {
@@ -535,7 +536,7 @@ const gitSlice = createSlice({
         state.error = action.payload
       })
       .addCase(commitChanges.pending, (state) => {
-        state.loadingMessage = 'Committing changes...'
+        state.loadingMessage = t('loading.commit')
         state.error = null
       })
       .addCase(commitChanges.fulfilled, (state) => {
@@ -546,7 +547,7 @@ const gitSlice = createSlice({
         state.error = action.payload
       })
       .addCase(loadFileStatus.pending, (state) => {
-        state.loadingMessage = 'Loading file status...'
+        state.loadingMessage = t('loading.fileStatus')
         state.error = null
       })
       .addCase(loadFileStatus.fulfilled, (state, action) => {
@@ -559,7 +560,7 @@ const gitSlice = createSlice({
       })
       // stageFile
       .addCase(stageFile.pending, (state) => {
-        state.loadingMessage = 'Staging file...'
+        state.loadingMessage = t('loading.stage')
         state.error = null
       })
       .addCase(stageFile.fulfilled, (state) => {
@@ -571,7 +572,7 @@ const gitSlice = createSlice({
       })
       // unstageFile
       .addCase(unstageFile.pending, (state) => {
-        state.loadingMessage = 'Unstaging file...'
+        state.loadingMessage = t('loading.unstage')
         state.error = null
       })
       .addCase(unstageFile.fulfilled, (state) => {
@@ -583,7 +584,7 @@ const gitSlice = createSlice({
       })
       // discardFileChanges
       .addCase(discardFileChanges.pending, (state) => {
-        state.loadingMessage = 'Discarding file changes...'
+        state.loadingMessage = t('loading.discard')
         state.error = null
       })
       .addCase(discardFileChanges.fulfilled, (state) => {
@@ -607,7 +608,7 @@ const gitSlice = createSlice({
         state.error = action.payload
       })
       .addCase(selectRepository.pending, (state) => {
-        state.loadingMessage = 'Selecting repository...'
+        state.loadingMessage = t('loading.selectRepo')
         state.error = null
       })
       .addCase(selectRepository.fulfilled, (state, action) => {
@@ -624,7 +625,7 @@ const gitSlice = createSlice({
         state.error = action.payload
       })
       .addCase(openRepository.pending, (state) => {
-        state.loadingMessage = 'Opening repository...'
+        state.loadingMessage = t('loading.openRepo')
         state.error = null
       })
       .addCase(openRepository.fulfilled, (state, action) => {
@@ -645,7 +646,7 @@ const gitSlice = createSlice({
         state.error = action.payload
       })
       .addCase(getCachedDiff.pending, (state) => {
-        state.loadingMessage = 'Fetching cached diff...'
+        state.loadingMessage = t('loading.cachedDiff')
         state.error = null
       })
       .addCase(getCachedDiff.fulfilled, (state, action) => {
@@ -657,7 +658,7 @@ const gitSlice = createSlice({
         state.error = action.payload
       })
       .addCase(getFileDiff.pending, (state) => {
-        state.loadingMessage = 'Fetching file diff...'
+        state.loadingMessage = t('loading.fileDiff')
         state.error = null
       })
       .addCase(getFileDiff.fulfilled, (state, action) => {
@@ -670,7 +671,7 @@ const gitSlice = createSlice({
       })
       // loadStashes
       .addCase(loadStashes.pending, (state) => {
-        state.loadingMessage = 'Loading stashes...'
+        state.loadingMessage = t('loading.stashes')
         state.stashLoading = true
         state.error = null
       })
@@ -687,7 +688,7 @@ const gitSlice = createSlice({
       })
       // pushStash
       .addCase(pushStash.pending, (state) => {
-        state.loadingMessage = 'Stashing changes...'
+        state.loadingMessage = t('loading.stash')
         state.error = null
       })
       .addCase(pushStash.fulfilled, (state) => {
@@ -699,7 +700,7 @@ const gitSlice = createSlice({
       })
       // applyStash
       .addCase(applyStash.pending, (state) => {
-        state.loadingMessage = 'Applying stash...'
+        state.loadingMessage = t('loading.applyStash')
         state.error = null
       })
       .addCase(applyStash.fulfilled, (state) => {
@@ -711,7 +712,7 @@ const gitSlice = createSlice({
       })
       // popStash
       .addCase(popStash.pending, (state) => {
-        state.loadingMessage = 'Popping stash...'
+        state.loadingMessage = t('loading.popStash')
         state.error = null
       })
       .addCase(popStash.fulfilled, (state) => {
@@ -723,7 +724,7 @@ const gitSlice = createSlice({
       })
       // dropStash
       .addCase(dropStash.pending, (state) => {
-        state.loadingMessage = 'Dropping stash...'
+        state.loadingMessage = t('loading.dropStash')
         state.error = null
       })
       .addCase(dropStash.fulfilled, (state) => {
@@ -736,7 +737,7 @@ const gitSlice = createSlice({
       // renameStash
       .addCase(renameStash.pending, (state) => {
         console.log('renameStash.pending', state)
-        state.loadingMessage = 'Renaming stash...'
+        state.loadingMessage = t('loading.renameStash')
         state.error = null
       })
       .addCase(renameStash.fulfilled, (state) => {

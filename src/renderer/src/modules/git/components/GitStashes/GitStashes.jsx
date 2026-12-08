@@ -3,6 +3,7 @@ import styles from './GitStashes.module.css'
 import { StashContextMenu } from './StashContextMenu'
 import { useOverlayDismiss } from '../../../../shared/hooks/useOverlayDismiss'
 import { Archive, Clock, Code2, FileCode, Layout, ChevronDown } from 'lucide-react'
+import { useT } from '@renderer/shared/i18n'
 
 export const GitStashes = ({
   stashes = [],
@@ -15,6 +16,7 @@ export const GitStashes = ({
   onRename,
   onSelectStash
 }) => {
+  const t = useT()
   const [selectedStashIndex, setSelectedStashIndex] = useState(null)
   const [collapsedFiles, setCollapsedFiles] = useState(new Set())
   const [renamingStash, setRenamingStash] = useState(null)
@@ -213,7 +215,7 @@ export const GitStashes = ({
       <div className={styles.header}>
         <div className={styles.headerTitle}>
           <Archive size={16} className={styles.headerIcon} />
-          <h3>Stashed Changes</h3>
+          <h3>{t('stash.title')}</h3>
           {stashes.length > 0 && <span className={styles.badge}>{stashes.length}</span>}
         </div>
       </div>
@@ -225,7 +227,7 @@ export const GitStashes = ({
             {stashes.length === 0 ? (
               <div className={styles.emptyState}>
                 <Archive size={40} strokeWidth={1} style={{ opacity: 0.2 }} />
-                <p>No stashes found</p>
+                <p>{t('stash.empty')}</p>
               </div>
             ) : (
               <ul className={styles.stashList}>
@@ -264,7 +266,7 @@ export const GitStashes = ({
                   <div className={styles.detailTitleRow}>
                     <span className={styles.detailTitle}>{selectedStash.message}</span>
                     {fileGroups.length > 0 && (
-                      <span className={styles.fileCountBadge}>{fileGroups.length} files</span>
+                      <span className={styles.fileCountBadge}>{t('stash.filesCount', { n: fileGroups.length })}</span>
                     )}
                   </div>
                   <div className={styles.detailSubtitle}>
@@ -273,7 +275,7 @@ export const GitStashes = ({
                     <span style={{ margin: '0 4px', opacity: 0.3 }}>•</span>
                     <span>{selectedStash.hash.substring(0, 7)}</span>
                     <span style={{ margin: '0 4px', opacity: 0.3 }}>•</span>
-                    <span style={{ opacity: 0.5 }}>Right-click for actions</span>
+                    <span style={{ opacity: 0.5 }}>{t('stash.rightClickHint')}</span>
                   </div>
                 </div>
               </div>
@@ -282,7 +284,7 @@ export const GitStashes = ({
                 {loading && !selectedStashDiff && fileGroups.length === 0 ? (
                   <div className={styles.diffLoading}>
                     <div className={styles.loadingSpinner} />
-                    <span>Loading context...</span>
+                    <span>{t('stash.loadingContext')}</span>
                   </div>
                 ) : fileGroups.length > 0 ? (
                   fileGroups.map((file, fidx) => (
@@ -300,7 +302,9 @@ export const GitStashes = ({
                           <FileCode size={14} className={styles.fileIcon} />
                           <span>{file.fileName}</span>
                         </div>
-                        <span className={styles.fileStatusBadge}>{file.status}</span>
+                        <span className={styles.fileStatusBadge}>
+                          {file.status === 'Modified' ? t('stash.statusModified') : file.status}
+                        </span>
                       </div>
                       <div
                         className={`${styles.diffBody} ${collapsedFiles.has(file.fileName) ? styles.collapsed : ''}`}
@@ -320,7 +324,7 @@ export const GitStashes = ({
                 ) : (
                   <div className={styles.diffLoading}>
                     <Code2 size={40} style={{ opacity: 0.1, marginBottom: 8 }} />
-                    <span>No diff content available</span>
+                    <span>{t('stash.noDiff')}</span>
                   </div>
                 )}
               </div>
@@ -328,7 +332,7 @@ export const GitStashes = ({
           ) : (
             <div className={styles.emptyDetail}>
               <Layout size={48} strokeWidth={1} style={{ opacity: 0.1, marginBottom: 16 }} />
-              <p>Select a stash from the list to view its contents</p>
+              <p>{t('stash.selectPrompt')}</p>
             </div>
           )}
         </div>
@@ -345,28 +349,28 @@ export const GitStashes = ({
       {showRenameModal && (
         <div className={styles.modalOverlay} {...renameOverlayProps}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-            <h3>Rename Stash</h3>
+            <h3>{t('stash.renameTitle')}</h3>
             <div className={styles.modalContent}>
               <input
                 type="text"
                 value={newStashMessage}
                 onChange={(e) => setNewStashMessage(e.target.value)}
                 onKeyDown={handleRenameKeyDown}
-                placeholder="Enter new message..."
+                placeholder={t('stash.newMessagePlaceholder')}
                 className={styles.modalInput}
                 autoFocus
               />
             </div>
             <div className={styles.modalButtons}>
               <button onClick={handleCancelRename} className={styles.cancelBtn}>
-                Cancel
+                {t('ui.cancel')}
               </button>
               <button
                 onClick={handleRename}
                 disabled={loading || !newStashMessage.trim()}
                 className={styles.confirmBtn}
               >
-                Rename
+                {t('stash.rename')}
               </button>
             </div>
           </div>

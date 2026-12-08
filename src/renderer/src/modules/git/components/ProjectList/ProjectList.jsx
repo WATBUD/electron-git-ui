@@ -163,7 +163,7 @@ const ProjectList = ({ onProjectSelect }) => {
       setRemoteProjects(result.data.repositories || [])
       setAuthenticated(Boolean(result.data.authenticated))
     } else {
-      setCloneError(result?.message || 'Unable to load repositories')
+      setCloneError(result?.message || t('page.projects.loadFailed'))
     }
     setRemoteLoading(false)
   }, [cloneParent])
@@ -188,13 +188,13 @@ const ProjectList = ({ onProjectSelect }) => {
         isPrivate: newRepoPrivate
       })
       if (!result?.success) {
-        setCreateError(result?.message || 'Failed to create repository')
+        setCreateError(result?.message || t('page.projects.createFailed'))
         return
       }
       setShowCreate(false)
       await loadRemoteProjects()
     } catch (error) {
-      setCreateError(error.message || 'Failed to create repository')
+      setCreateError(error.message || t('page.projects.createFailed'))
     } finally {
       setCreateBusy(false)
     }
@@ -278,7 +278,7 @@ const ProjectList = ({ onProjectSelect }) => {
       await new Promise((resolve) => window.requestAnimationFrame(resolve))
       const result = await window.git.cloneRepository(project.url, destination)
       if (!result?.success) {
-        setCloneError(result?.message || 'Clone failed')
+        setCloneError(result?.message || t('page.projects.cloneFailed'))
         return
       }
       const path = result.data.repoPath
@@ -288,7 +288,7 @@ const ProjectList = ({ onProjectSelect }) => {
         items.map((item) => (item.url === project.url ? { ...item, localExists: true } : item))
       )
     } catch (error) {
-      setCloneError(error.message || 'Clone failed')
+      setCloneError(error.message || t('page.projects.cloneFailed'))
     } finally {
       setCloneBusy(false)
     }
@@ -327,7 +327,7 @@ const ProjectList = ({ onProjectSelect }) => {
         {cloneBusy && (
           <div className={styles.cloneLoadingOverlay}>
             <RefreshCw size={22} className={styles.cloneSpinner} />
-            <span>Cloning repository…</span>
+            <span>{t('page.projects.cloning')}</span>
           </div>
         )}
         <div className={styles.projectListHeader}>
@@ -339,13 +339,13 @@ const ProjectList = ({ onProjectSelect }) => {
                 className={scope === 'local' ? styles.activeTab : ''}
                 onClick={() => setScope('local')}
               >
-                LOCAL
+                {t('page.projects.local')}
               </button>
               <button
                 className={scope === 'remote' ? styles.activeTab : ''}
                 onClick={() => setScope('remote')}
               >
-                REMOTE
+                {t('page.projects.remote')}
               </button>
             </div>
             <span className={styles.projectCount}>
@@ -371,7 +371,7 @@ const ProjectList = ({ onProjectSelect }) => {
                   disabled={remoteLoading}
                 >
                   <Plus size={16} />
-                  <span>Create</span>
+                  <span>{t('page.projects.create')}</span>
                 </button>
                 <button
                   className={styles.cloneProjectBtn}
@@ -379,7 +379,7 @@ const ProjectList = ({ onProjectSelect }) => {
                   disabled={remoteLoading}
                 >
                   <RefreshCw size={16} />
-                  <span>Refresh</span>
+                  <span>{t('page.projects.refresh')}</span>
                 </button>
               </>
             ) : (
@@ -389,7 +389,7 @@ const ProjectList = ({ onProjectSelect }) => {
                   onClick={connectGithub}
                   disabled={remoteLoading}
                 >
-                  Connect GitHub
+                  {t('page.projects.connectGithub')}
                 </button>
               </>
             )}
@@ -409,17 +409,17 @@ const ProjectList = ({ onProjectSelect }) => {
                     <input
                       value={remoteSearch}
                       onChange={(e) => setRemoteSearch(e.target.value)}
-                      placeholder="Search repositories…"
+                      placeholder={t('page.projects.searchPlaceholder')}
                     />
                   </div>
                   <select
                     value={visibility}
                     onChange={(e) => setVisibility(e.target.value)}
-                    aria-label="Repository visibility"
+                    aria-label={t('page.projects.visibilityLabel')}
                   >
-                    <option value="all">ALL</option>
-                    <option value="private">PRIVATE</option>
-                    <option value="public">PUBLIC</option>
+                    <option value="all">{t('page.projects.all')}</option>
+                    <option value="private">{t('page.projects.private')}</option>
+                    <option value="public">{t('page.projects.public')}</option>
                   </select>
                   <button
                     className={`${styles.sortBtn} ${sortMode !== 'none' ? styles.sortBtnActive : ''}`}
@@ -428,16 +428,16 @@ const ProjectList = ({ onProjectSelect }) => {
                         m === 'none' ? 'local' : m === 'local' ? 'remote' : 'none'
                       )
                     }
-                    title="Sort by clone status — click to cycle: off → local first → remote first"
-                    aria-label="Sort by local/remote"
+                    title={t('page.projects.sortTip')}
+                    aria-label={t('page.projects.sortAria')}
                   >
                     <ArrowDownUp size={14} />
                     <span>
                       {sortMode === 'none'
-                        ? 'SORT'
+                        ? t('page.projects.sort')
                         : sortMode === 'local'
-                          ? 'LOCAL FIRST'
-                          : 'REMOTE FIRST'}
+                          ? t('page.projects.sortLocalFirst')
+                          : t('page.projects.sortRemoteFirst')}
                     </span>
                   </button>
                   <div className={styles.destinationField}>
@@ -445,20 +445,20 @@ const ProjectList = ({ onProjectSelect }) => {
                       className={styles.destinationInput}
                       value={cloneParent}
                       onChange={(e) => updateCloneParent(e.target.value)}
-                      placeholder="Clone destination folder…"
+                      placeholder={t('page.projects.destPlaceholder')}
                       spellCheck={false}
-                      title={cloneParent || 'Type or browse a destination folder'}
+                      title={cloneParent || t('page.projects.destTip')}
                     />
                     <button
                       className={styles.destinationBrowse}
                       onClick={selectCloneDirectory}
-                      title="Browse for a folder"
+                      title={t('page.projects.browseTip')}
                     >
                       <FolderOpen size={14} />
                     </button>
                   </div>
                   <span className={styles.resultCount}>{visibleRemoteProjects.length}</span>
-                  {cloneBusy && <span className={styles.cloneProgress}>Cloning…</span>}
+                  {cloneBusy && <span className={styles.cloneProgress}>{t('page.projects.cloningShort')}</span>}
                 </div>
               )}
               {userCode && (
@@ -468,7 +468,7 @@ const ProjectList = ({ onProjectSelect }) => {
               )}
               {cloneError && <div className={styles.cloneError}>{cloneError}</div>}
               {remoteLoading ? (
-                <div className={styles.emptyState}>Loading remote projects…</div>
+                <div className={styles.emptyState}>{t('page.projects.loadingRemote')}</div>
               ) : (
                 visibleRemoteProjects.map((project) => {
                   const isLocal = projects.some(
@@ -481,10 +481,10 @@ const ProjectList = ({ onProjectSelect }) => {
                       onDoubleClick={isLocal ? undefined : () => handleClone(project)}
                       title={
                         isLocal
-                          ? 'Already available locally'
+                          ? t('page.projects.alreadyLocal')
                           : cloneParent
-                            ? `Double click to clone into ${cloneParent}`
-                            : 'Double click and choose a clone destination'
+                            ? t('page.projects.cloneInto', { path: cloneParent })
+                            : t('page.projects.cloneChoose')
                       }
                       aria-disabled={isLocal}
                     >
@@ -495,9 +495,13 @@ const ProjectList = ({ onProjectSelect }) => {
                         <div className={styles.projectName}>
                           <span className={styles.nameText}>{project.name}</span>
                           {project.isPrivate && (
-                            <span className={styles.currentBadge}>PRIVATE</span>
+                            <span className={styles.currentBadge}>
+                              {t('page.projects.private')}
+                            </span>
                           )}
-                          {isLocal && <span className={styles.localBadge}>LOCAL</span>}
+                          {isLocal && (
+                            <span className={styles.localBadge}>{t('page.projects.local')}</span>
+                          )}
                         </div>
                         <div className={styles.projectPath}>
                           {project.description || project.url}
@@ -558,7 +562,7 @@ const ProjectList = ({ onProjectSelect }) => {
                     <div className={styles.projectName}>
                       <span className={styles.nameText}>{name}</span>
                       {privateByName[name.toLowerCase()] && (
-                        <span className={styles.currentBadge}>PRIVATE</span>
+                        <span className={styles.currentBadge}>{t('page.projects.private')}</span>
                       )}
                       {index < 10 && (
                         <span className={styles.shortcutHint}>
@@ -622,7 +626,7 @@ const ProjectList = ({ onProjectSelect }) => {
           >
             <div className={styles.modalHeader}>
               <div>
-                <h3>Create GitHub Repository</h3>
+                <h3>{t('page.projects.createTitle')}</h3>
                 <p>{t('project.createSubtitle')}</p>
               </div>
               <button type="button" onClick={() => setShowCreate(false)} disabled={createBusy}>
@@ -630,7 +634,7 @@ const ProjectList = ({ onProjectSelect }) => {
               </button>
             </div>
             <label>
-              Name
+              {t('page.field.name')}
               <input
                 value={newRepoName}
                 onChange={(e) => setNewRepoName(e.target.value)}
@@ -640,39 +644,39 @@ const ProjectList = ({ onProjectSelect }) => {
               />
             </label>
             <label>
-              Description (optional)
+              {t('page.projects.description')}
               <input
                 value={newRepoDesc}
                 onChange={(e) => setNewRepoDesc(e.target.value)}
-                placeholder="Short description"
+                placeholder={t('page.projects.descPlaceholder')}
               />
             </label>
             <div className={styles.visibilityRow}>
-              <span>Visibility</span>
+              <span>{t('page.projects.visibility')}</span>
               <div className={styles.visibilityToggle}>
                 <button
                   type="button"
                   className={newRepoPrivate ? styles.visActive : ''}
                   onClick={() => setNewRepoPrivate(true)}
                 >
-                  PRIVATE
+                  {t('page.projects.private')}
                 </button>
                 <button
                   type="button"
                   className={!newRepoPrivate ? styles.visActive : ''}
                   onClick={() => setNewRepoPrivate(false)}
                 >
-                  PUBLIC
+                  {t('page.projects.public')}
                 </button>
               </div>
             </div>
             {createError && <div className={styles.cloneError}>{createError}</div>}
             <div className={styles.modalActions}>
               <button type="button" onClick={() => setShowCreate(false)} disabled={createBusy}>
-                Cancel
+                {t('page.projects.cancel')}
               </button>
               <button type="submit" disabled={createBusy || !newRepoName.trim()}>
-                {createBusy ? 'Creating…' : 'Create'}
+                {createBusy ? t('page.projects.creating') : t('page.projects.create')}
               </button>
             </div>
           </form>

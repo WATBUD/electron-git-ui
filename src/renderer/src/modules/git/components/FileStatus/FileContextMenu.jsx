@@ -78,11 +78,11 @@ export const FileContextMenu = ({
     if (isMultipleSelection) {
       const selectedFilesList = selectedFiles.map((file) => file.split('/').pop())
       navigator.clipboard.writeText(selectedFilesList.join('\n'))
-      message.success(`${selectedFilesList.length} file names copied to clipboard`)
+      message.success(t('fileMenu.namesCopied', { n: selectedFilesList.length }))
     } else {
       const fileNameOnly = fileName.split('/').pop()
       navigator.clipboard.writeText(fileNameOnly)
-      message.success('File name copied to clipboard')
+      message.success(t('fileMenu.nameCopied'))
     }
     onClose()
   }
@@ -90,10 +90,10 @@ export const FileContextMenu = ({
   const handleCopyPath = () => {
     if (isMultipleSelection) {
       navigator.clipboard.writeText(selectedFiles.join('\n'))
-      message.success(`${selectedFiles.length} paths copied to clipboard`)
+      message.success(t('fileMenu.pathsCopied', { n: selectedFiles.length }))
     } else {
       navigator.clipboard.writeText(fileName)
-      message.success('Full path copied to clipboard')
+      message.success(t('fileMenu.pathCopied'))
     }
     onClose()
   }
@@ -105,7 +105,7 @@ export const FileContextMenu = ({
       try {
         await window.git.revealInFolder(fileName)
       } catch (error) {
-        message.error('Failed to open folder')
+        message.error(t('fileMenu.openFolderFailed'))
         console.error('Reveal error:', error)
       }
     }
@@ -126,10 +126,12 @@ export const FileContextMenu = ({
       //   so they don't end up in the stash.
       const payload = includeAllStaged ? {} : { files, keepIndex: true }
       await onStashFile(payload)
-      message.success(isMultipleSelection ? `${files.length} files stashed` : 'File stashed')
+      message.success(
+        isMultipleSelection ? t('fileMenu.filesStashed', { n: files.length }) : t('fileMenu.fileStashed')
+      )
       onClose()
     } catch (error) {
-      message.error('Failed to stash file(s)')
+      message.error(t('fileMenu.stashFailed'))
       console.error('Stash error:', error)
     }
   }
@@ -137,10 +139,10 @@ export const FileContextMenu = ({
   const handleStageMultiple = async () => {
     try {
       await onStageFile(selectedFiles)
-      message.success(`${selectedFiles.length} files staged`)
+      message.success(t('fileMenu.filesStaged', { n: selectedFiles.length }))
       onClose()
     } catch (error) {
-      message.error('Failed to stage files')
+      message.error(t('fileMenu.stageFailed'))
       console.error('Stage error:', error)
     }
   }
@@ -148,10 +150,10 @@ export const FileContextMenu = ({
   const handleUnstageMultiple = async () => {
     try {
       await onUnstageFile(selectedFiles)
-      message.success(`${selectedFiles.length} files unstaged`)
+      message.success(t('fileMenu.filesUnstaged', { n: selectedFiles.length }))
       onClose()
     } catch (error) {
-      message.error('Failed to unstage files')
+      message.error(t('fileMenu.unstageFailed'))
       console.error('Unstage error:', error)
     }
   }
@@ -163,23 +165,23 @@ export const FileContextMenu = ({
 
         if (hasNewFiles && onRemoveFile) {
           await onRemoveFile(selectedFiles)
-          message.success(`${selectedFiles.length} files removed`)
+          message.success(t('fileMenu.filesRemoved', { n: selectedFiles.length }))
         } else {
           await onDiscardChanges(selectedFiles)
-          message.success(`${selectedFiles.length} files discarded`)
+          message.success(t('fileMenu.filesDiscarded', { n: selectedFiles.length }))
         }
       } else {
         if (isNewFile(fileName) && onRemoveFile) {
           await onRemoveFile(fileName)
-          message.success('File removed')
+          message.success(t('fileMenu.fileRemoved'))
         } else {
           await onDiscardChanges(fileName)
-          message.success('File discarded')
+          message.success(t('fileMenu.fileDiscarded'))
         }
       }
       onClose()
     } catch (error) {
-      message.error('Failed to discard/remove file(s)')
+      message.error(t('fileMenu.discardFailed'))
       console.error('Discard/Remove error:', error)
     }
   }

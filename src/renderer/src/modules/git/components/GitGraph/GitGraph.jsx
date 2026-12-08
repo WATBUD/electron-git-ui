@@ -3,6 +3,7 @@ import { RefreshButton } from '../../../../shared/components/RefreshButton'
 import styles from './GitGraph.module.css'
 import { CopyButton } from '../../../../shared/components/CopyButton'
 import { SearchInput } from '../../../../shared/components/SearchInput'
+import { useT } from '@renderer/shared/i18n'
 
 export const GitGraph = ({
   repoPath,
@@ -13,6 +14,7 @@ export const GitGraph = ({
   onMerge,
   onRefresh
 }) => {
+  const t = useT()
   const [contextMenu, setContextMenu] = useState({
     show: false,
     x: 0,
@@ -79,7 +81,7 @@ export const GitGraph = ({
         <div className={styles.graphHeaderLeft}>
           <h3>
             {unpushedCount > 0 && (
-              <span className={styles.unpushedBadge} title={`${unpushedCount} commits not pushed`}>
+              <span className={styles.unpushedBadge} title={t('graph.unpushedCount', { n: unpushedCount })}>
                 {unpushedCount}
               </span>
             )}
@@ -88,15 +90,15 @@ export const GitGraph = ({
         </div>
         <RefreshButton
           onClick={onRefresh}
-          title="Refresh commit history"
-          text="Commit History Refresh"
+          title={t('graph.refreshTitle')}
+          text={t('graph.refreshText')}
         />
       </div>
 
       <SearchInput
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
-        placeholder="Search commits by hash, message, or author..."
+        placeholder={t('graph.searchPlaceholder')}
       />
 
       <div className={styles.commitList}>
@@ -121,7 +123,7 @@ export const GitGraph = ({
                   <span className={styles.commitHash}>{commit.hash}</span>
                   <CopyButton
                     textToCopy={commit.hash}
-                    title="Copy commit hash"
+                    title={t('graph.copyHash')}
                     className="hash-style"
                   />
                   {/* HEAD tag first */}
@@ -154,8 +156,8 @@ export const GitGraph = ({
                   )}
                 </div>
 
-                {commit.isCurrent && <span className={styles.currentTag}>Current</span>}
-                {commit.isUnpushed && <span className={styles.unpushedTag}>Unpushed</span>}
+                {commit.isCurrent && <span className={styles.currentTag}>{t('graph.current')}</span>}
+                {commit.isUnpushed && <span className={styles.unpushedTag}>{t('graph.unpushed')}</span>}
               </div>
 
               <div className={styles.commitMessage}>{commit.message}</div>
@@ -167,7 +169,7 @@ export const GitGraph = ({
                   className={styles.checkoutBtn}
                   disabled={commit.isCurrent}
                 >
-                  Checkout
+                  {t('graph.checkout')}
                 </button>
               </div>
             </div>
@@ -186,7 +188,10 @@ export const GitGraph = ({
           }}
         >
           <div className={styles.contextMenuHeader}>
-            Merge {contextMenu.targetCommit?.branches[0] || 'branch'} into {currentBranch}
+            {t('graph.mergeInto', {
+              branch: contextMenu.targetCommit?.branches[0] || t('graph.branchFallback'),
+              current: currentBranch
+            })}
           </div>
           <div className={styles.contextMenuContent}>
             <button
@@ -199,7 +204,7 @@ export const GitGraph = ({
                 contextMenu.targetCommit?.branches[0] === currentBranch
               }
             >
-              Merge
+              {t('graph.merge')}
             </button>
           </div>
         </div>

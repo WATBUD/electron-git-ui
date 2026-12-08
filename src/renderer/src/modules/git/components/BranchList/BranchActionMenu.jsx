@@ -4,6 +4,7 @@ import { GitMerge, ArrowDownLeft, Edit3, Tag, ChevronRight, Trash2 } from 'lucid
 import { TagSubmenu } from '../Tag/TagSubmenu'
 import { useClickOutsideMenu } from './menuShared'
 import styles from './BranchList.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 /**
  * Context menu for `type='branch'`.
@@ -31,6 +32,7 @@ export const BranchActionMenu = ({
   onRequestDeleteBranch,
   onPushTag
 }) => {
+  const t = useT()
   const menuRef = useRef(null)
   const submenuRef = useRef(null)
   const [hoveredTag, setHoveredTag] = useState(null)
@@ -76,7 +78,7 @@ export const BranchActionMenu = ({
             onMouseEnter={() => setHoveredTag(null)}
           >
             <GitMerge size={14} />
-            <span>Merge into {currentBranch}</span>
+            <span>{t('branchMenu.mergeInto', { branch: currentBranch })}</span>
           </button>
           <button
             className={styles.contextMenuItem}
@@ -88,7 +90,7 @@ export const BranchActionMenu = ({
             onMouseEnter={() => setHoveredTag(null)}
           >
             <ArrowDownLeft size={14} />
-            <span>Checkout</span>
+            <span>{t('branchMenu.checkout')}</span>
           </button>
           <button
             className={styles.contextMenuItem}
@@ -100,7 +102,7 @@ export const BranchActionMenu = ({
             onMouseEnter={() => setHoveredTag(null)}
           >
             <Edit3 size={14} />
-            <span>Rename</span>
+            <span>{t('branchMenu.rename')}</span>
           </button>
           <button
             className={styles.contextMenuItem}
@@ -112,7 +114,7 @@ export const BranchActionMenu = ({
             onMouseEnter={() => setHoveredTag(null)}
           >
             <Tag size={14} />
-            <span>Create Tag</span>
+            <span>{t('branchMenu.createTag')}</span>
           </button>
 
           {!isCurrentBranch && (
@@ -126,7 +128,7 @@ export const BranchActionMenu = ({
               onMouseEnter={() => setHoveredTag(null)}
             >
               <Trash2 size={14} />
-              <span>Delete Branch</span>
+              <span>{t('branchMenu.deleteBranch')}</span>
             </button>
           )}
 

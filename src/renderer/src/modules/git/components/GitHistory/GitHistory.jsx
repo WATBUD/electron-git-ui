@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Copy, ExternalLink, X } from 'lucide-react'
 import { useDispatch, useSelector } from 'react-redux'
 import { clearCommandHistory, fetchCommandHistory } from '../../store/git/gitThunks'
+import { useT } from '@renderer/shared/i18n'
 import styles from './GitHistory.module.css'
 
 // True when this component is rendered inside the popped-out history window.
@@ -10,6 +11,7 @@ const IS_POPOUT =
   new URLSearchParams(window.location.search).get('view') === 'history'
 
 export const GitHistory = () => {
+  const t = useT()
   const dispatch = useDispatch()
   // Select each field individually — a single selector returning an object
   // literal builds a new reference every call and trips react-redux's
@@ -57,13 +59,13 @@ export const GitHistory = () => {
           className={styles.clearHistoryBtn}
           style={IS_POPOUT ? { WebkitAppRegion: 'no-drag' } : undefined}
         >
-          Clear History
+          {t('history.clear')}
         </button>
         {!IS_POPOUT && window.git?.openHistoryWindow && (
           <button
             onClick={handlePopOut}
             className={styles.popoutBtn}
-            title="Open in separate window"
+            title={t('history.popOut')}
           >
             <ExternalLink size={14} />
           </button>
@@ -73,7 +75,7 @@ export const GitHistory = () => {
             onClick={handleClosePopout}
             className={styles.closePopoutBtn}
             style={{ WebkitAppRegion: 'no-drag' }}
-            title="Close and dock back to main window"
+            title={t('history.dockBack')}
           >
             <X size={16} />
           </button>
@@ -82,7 +84,7 @@ export const GitHistory = () => {
       <div className={styles.commandList}>
         {commandHistory.length === 0 ? (
           <div className={styles.emptyHistory}>
-            <span>No commands yet</span>
+            <span>{t('history.empty')}</span>
           </div>
         ) : (
           commandHistory
@@ -97,7 +99,7 @@ export const GitHistory = () => {
                     : ''
                 } ${copiedIndex === index ? styles.commandItemCopied : ''}`}
                 onClick={() => copyToClipboard(command, index)}
-                title="Click anywhere on the row to copy"
+                title={t('history.clickToCopy')}
               >
                 <span className={styles.commandNumber}>{commandHistory.length - index}.</span>
                 <span className={styles.commandText}>{command}</span>
@@ -106,7 +108,7 @@ export const GitHistory = () => {
                   aria-hidden="true"
                 >
                   <Copy size={13} />
-                  {copiedIndex === index && <span className={styles.copiedText}>Copied!</span>}
+                  {copiedIndex === index && <span className={styles.copiedText}>{t('history.copied')}</span>}
                 </span>
               </div>
             ))

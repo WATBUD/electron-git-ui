@@ -7,6 +7,7 @@ import { FileHistoryModal } from './FileHistoryModal'
 import { useFileSelection } from './useFileSelection'
 import { isBinaryFile, isImageFile } from './binaryFiles'
 import styles from './FileStatus.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 export const FileStatus = ({
   fileStatus,
@@ -22,6 +23,7 @@ export const FileStatus = ({
   onStashFile,
   loading
 }) => {
+  const t = useT()
   const [listWidth, setListWidth] = useState(350)
   const [isResizing, setIsResizing] = useState(false)
   const [activeFile, setActiveFile] = useState(null)
@@ -345,23 +347,23 @@ export const FileStatus = ({
         <div className={styles.fileStatusHeader}>
           <div className={styles.headerTitle}>
             <FileCode size={18} />
-            <span>Changes</span>
+            <span>{t('files.changes')}</span>
           </div>
           <RefreshButton
             onClick={onRefresh}
             disabled={loading}
-            title="Refresh status"
-            text="Refresh"
+            title={t('files.refreshStatus')}
+            text={t('files.refresh')}
           />
         </div>
         <div className={styles.noChangesView}>
           <div className={styles.noChangesIcon}>
             <FolderOpen size={48} />
           </div>
-          <p>No file changes detected.</p>
+          <p>{t('files.noChanges')}</p>
           <button onClick={handleOpenInExplorer} className={styles.openFolderBtn}>
             <ExternalLink size={16} style={{ marginRight: '8px' }} />
-            Open In Explorer / Finder
+            {t('files.openInExplorer')}
           </button>
         </div>
       </div>
@@ -373,16 +375,16 @@ export const FileStatus = ({
       <div className={styles.fileStatusHeader}>
         <div className={styles.headerTitle}>
           <FileCode size={18} />
-          <span>Changes</span>
+          <span>{t('files.changes')}</span>
           <span className={styles.totalCount}>
             ({_fileStatus.length}{' '}
-            {searchTerm && `/ ${stagedFiles.length + unstagedFiles.length} filtered`})
+            {searchTerm && t('files.filtered', { n: stagedFiles.length + unstagedFiles.length })})
           </span>
         </div>
         <div className={styles.headerActions}>
           <input
             type="text"
-            placeholder="Search files..."
+            placeholder={t('files.search')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className={styles.searchInput}
@@ -390,8 +392,8 @@ export const FileStatus = ({
           <RefreshButton
             onClick={onRefresh}
             disabled={loading}
-            title="Refresh status"
-            text="Refresh"
+            title={t('files.refreshStatus')}
+            text={t('files.refresh')}
           />
         </div>
       </div>
@@ -402,7 +404,7 @@ export const FileStatus = ({
         >
           <div className={styles.fileSection}>
             <FileList
-              title="Staging Area"
+              title={t('files.stagingArea')}
               files={stagedFiles}
               isStaged={true}
               activeFile={activeFile}
@@ -419,7 +421,7 @@ export const FileStatus = ({
           </div>
           <div className={styles.fileSection}>
             <FileList
-              title="Working Directory"
+              title={t('files.workingDirectory')}
               files={unstagedFiles}
               isStaged={false}
               activeFile={activeFile}
@@ -452,7 +454,7 @@ export const FileStatus = ({
                 <span
                   className={`${styles.diffType} ${activeFile.isStaged ? styles.staged : styles.unstaged}`}
                 >
-                  {activeFile.isStaged ? 'Staged' : 'Modified'}
+                  {activeFile.isStaged ? t('files.staged') : t('files.modified')}
                 </span>
               </div>
               <div className={styles.diffBody}>
@@ -466,15 +468,15 @@ export const FileStatus = ({
                           className={styles.imagePreviewImg}
                         />
                       ) : (
-                        <div className={styles.emptyDiff}>Loading image…</div>
+                        <div className={styles.emptyDiff}>{t('files.loadingImage')}</div>
                       )}
                     </div>
                   ) : (
                     <div className={styles.emptyDiff}>
                       <FileX size={32} style={{ marginBottom: 8, opacity: 0.6 }} />
-                      <p>No preview available</p>
+                      <p>{t('files.noPreview')}</p>
                       <p style={{ fontSize: '0.85em', opacity: 0.7 }}>
-                        Binary file — diff cannot be displayed.
+                        {t('files.binaryNoDiff')}
                       </p>
                     </div>
                   )
@@ -490,7 +492,7 @@ export const FileStatus = ({
                   </div>
                 ) : (
                   <div className={styles.emptyDiff}>
-                    {loading ? 'Fetching diff...' : 'No changes to display or untracked file.'}
+                    {loading ? t('files.fetchingDiff') : t('files.noDiffToDisplay')}
                   </div>
                 )}
               </div>
@@ -498,7 +500,7 @@ export const FileStatus = ({
           ) : (
             <div className={styles.emptyDiffStatus}>
               <FileCode size={48} />
-              <p>Select a file to view changes</p>
+              <p>{t('files.selectFile')}</p>
             </div>
           )}
         </div>

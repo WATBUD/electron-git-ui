@@ -1,11 +1,13 @@
 import { forwardRef, useState, useCallback, useImperativeHandle } from 'react'
 import { Edit3, Play, ArrowUpToLine, Trash2 } from 'lucide-react'
 import styles from './GitStashes.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 export const StashContextMenu = forwardRef(function StashContextMenu(
   { onApply, onPop, onRename, onDrop },
   ref
 ) {
+  const t = useT()
   const [state, setState] = useState(null)
 
   const close = useCallback(() => setState(null), [])
@@ -33,15 +35,15 @@ export const StashContextMenu = forwardRef(function StashContextMenu(
     >
       <div className={styles.contextMenuItem} onClick={runAndClose(onApply)}>
         <Play size={14} style={{ marginRight: 8 }} fill="currentColor" />
-        <span>Apply</span>
+        <span>{t('stash.apply')}</span>
       </div>
       <div className={styles.contextMenuItem} onClick={runAndClose(onPop)}>
         <ArrowUpToLine size={14} style={{ marginRight: 8 }} />
-        <span>Pop</span>
+        <span>{t('stash.pop')}</span>
       </div>
       <div className={styles.contextMenuItem} onClick={runAndClose(onRename)}>
         <Edit3 size={14} style={{ marginRight: 8 }} />
-        <span>Rename</span>
+        <span>{t('stash.rename')}</span>
       </div>
       <div
         className={`${styles.contextMenuItem} ${styles.contextMenuItemDanger || ''}`}
@@ -49,7 +51,7 @@ export const StashContextMenu = forwardRef(function StashContextMenu(
         onClick={runAndClose(onDrop)}
       >
         <Trash2 size={14} style={{ marginRight: 8 }} />
-        <span>Drop</span>
+        <span>{t('stash.drop')}</span>
       </div>
     </div>
   )

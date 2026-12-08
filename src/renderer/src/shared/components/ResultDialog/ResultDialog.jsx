@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react'
 import { CheckCircle2, Info, AlertTriangle, AlertCircle } from 'lucide-react'
 import { ModalPortal } from '../ModalPortal'
 import styles from './ResultDialog.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 const VARIANT_ICON = {
   success: CheckCircle2,
@@ -17,6 +18,7 @@ export const ResultDialog = ({
   content,
   onClose
 }) => {
+  const t = useT()
   const okBtnRef = useRef(null)
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export const ResultDialog = ({
           <div className={styles.content}>{content}</div>
           <div className={styles.actions}>
             <button ref={okBtnRef} className={styles.okBtn} onClick={onClose}>
-              OK
+              {t('ui.ok')}
             </button>
           </div>
         </div>

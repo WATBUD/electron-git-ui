@@ -1,24 +1,26 @@
 import React from 'react'
 import styles from './Tag.module.css'
 import { useOverlayDismiss } from '../../../../shared/hooks/useOverlayDismiss'
+import { useT } from '@renderer/shared/i18n'
 
 export const CreateTagModal = ({ state, setState, onSubmit }) => {
+  const t = useT()
   const close = () => setState({ show: false, branchName: '', tagName: '' })
   const overlayProps = useOverlayDismiss(close)
   if (!state.show) return null
   return (
     <div className={styles.modalOverlay} {...overlayProps}>
       <div className={styles.macModal} onClick={(e) => e.stopPropagation()}>
-        <h3>Create Tag</h3>
+        <h3>{t('tag.createTitle')}</h3>
         <div className={styles.modalBody}>
           <div className={styles.modalOldName}>
-            <span>Branch:</span>
+            <span>{t('tag.branchLabel')}</span>
             <code>{state.branchName?.replace('origin/', '')}</code>
           </div>
           <input
             value={state.tagName}
             onChange={(e) => setState((prev) => ({ ...prev, tagName: e.target.value }))}
-            placeholder="Tag name (e.g., v1.0.0)"
+            placeholder={t('tag.namePlaceholder')}
             className={styles.modalInput}
             autoFocus
             onKeyDown={(e) => {
@@ -29,14 +31,14 @@ export const CreateTagModal = ({ state, setState, onSubmit }) => {
         </div>
         <div className={styles.modalFooter}>
           <button onClick={close} className={styles.modalCancel}>
-            Cancel
+            {t('tag.cancel')}
           </button>
           <button
             onClick={onSubmit}
             disabled={!state.tagName || !state.tagName.trim()}
             className={styles.modalConfirm}
           >
-            Create Tag
+            {t('tag.create')}
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import { createAsyncThunk } from '@reduxjs/toolkit'
+import { t } from '@renderer/shared/i18n'
 import { updatePreviousHistoryIndex, setLoading, showResultDialog } from './gitSlice'
 // Generic async function to handle Git API calls with error handling
 async function callGit(fn, rejectWithValue, fallbackError, fnName) {
@@ -19,7 +20,7 @@ async function callGit(fn, rejectWithValue, fallbackError, fnName) {
 // Utility function to check Git API initialization and handle errors
 const checkGitApiInitialization = (rejectWithValue) => {
   if (!window.git) {
-    return rejectWithValue('Git API not initialized')
+    return rejectWithValue(t('thunk.apiNotInit'))
   }
 }
 
@@ -39,7 +40,7 @@ export const loadCommitHistory = createAsyncThunk(
     const result = await callGit(
       () => window.git.loadCommitHistory(),
       rejectWithValue,
-      'Failed to load commit history',
+      t('thunk.loadCommitHistory'),
       'loadCommitHistory'
     )
     return result
@@ -53,7 +54,7 @@ export const loadTags = createAsyncThunk('git/loadTags', async (_, { rejectWithV
   const result = await callGit(
     () => window.git.loadTags(),
     rejectWithValue,
-    'Failed to load tags',
+    t('thunk.loadTags'),
     'loadTags'
   )
   return result
@@ -66,16 +67,16 @@ export const loadRemoteTagInfo = createAsyncThunk(
   'git/loadRemoteTagInfo',
   async (_, { rejectWithValue }) => {
     if (!window.git || !window.git.loadRemoteTagInfo) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
     try {
       const result = await window.git.loadRemoteTagInfo()
       if (!result?.success) {
-        return rejectWithValue(result?.message || 'Failed to load remote tag info')
+        return rejectWithValue(result?.message || t('thunk.loadRemoteTag'))
       }
       return result
     } catch (err) {
-      return rejectWithValue(err?.message || 'Failed to load remote tag info')
+      return rejectWithValue(err?.message || t('thunk.loadRemoteTag'))
     }
   }
 )
@@ -91,7 +92,7 @@ export const deleteTag = createAsyncThunk(
     const result = await callGit(
       () => window.git.deleteTag(tagName, mode),
       rejectWithValue,
-      'Failed to delete tag',
+      t('thunk.deleteTag'),
       'deleteTag'
     )
     return result
@@ -107,7 +108,7 @@ export const createTag = createAsyncThunk(
     const result = await callGit(
       () => window.git.createTag(tagName, branchName, message),
       rejectWithValue,
-      'Failed to create tag',
+      t('thunk.createTag'),
       'createTag'
     )
     return result
@@ -121,7 +122,7 @@ export const abortMerge = createAsyncThunk('git/abortMerge', async (_, { rejectW
   const result = await callGit(
     () => window.git.mergeAbort(),
     rejectWithValue,
-    'Failed to abort merge',
+    t('thunk.abortMerge'),
     'abortMerge'
   )
   return result
@@ -136,7 +137,7 @@ export const continueMerge = createAsyncThunk(
     const result = await callGit(
       () => window.git.mergeContinue(),
       rejectWithValue,
-      'Failed to continue merge',
+      t('thunk.continueMerge'),
       'continueMerge'
     )
     return result
@@ -152,7 +153,7 @@ export const checkMergeInProgress = createAsyncThunk(
     const result = await callGit(
       () => window.git.checkMergeInProgress(),
       rejectWithValue,
-      'Failed to check merge status',
+      t('thunk.checkMerge'),
       'checkMergeInProgress'
     )
     return result
@@ -174,7 +175,7 @@ export const deleteBranch = createAsyncThunk(
     const result = await callGit(
       () => window.git.deleteBranch(branchName, force),
       rejectWithValue,
-      'Failed to delete branch',
+      t('thunk.deleteBranch'),
       'deleteBranch'
     )
     await dispatch(fetchCommandHistory())
@@ -197,7 +198,7 @@ export const renameBranch = createAsyncThunk(
     const result = await callGit(
       () => window.git.renameBranch(oldName, newName),
       rejectWithValue,
-      'Failed to rename branch',
+      t('thunk.renameBranch'),
       'renameBranch'
     )
     await dispatch(loadBranches())
@@ -217,7 +218,7 @@ export const loadBranches = createAsyncThunk(
     const result = await callGit(
       () => window.git.loadBranches(),
       rejectWithValue,
-      'Failed to load branches',
+      t('thunk.loadBranches'),
       'loadBranches'
     )
     await dispatch(fetchCommandHistory())
@@ -237,7 +238,7 @@ export const createBranch = createAsyncThunk(
     const result = await callGit(
       () => window.git.createBranch(branchName),
       rejectWithValue,
-      'Failed to create branch',
+      t('thunk.createBranch'),
       'createBranch'
     )
 
@@ -256,7 +257,7 @@ export const fetchUserConfig = createAsyncThunk(
     return callGit(
       () => window.git.getUserConfig(),
       rejectWithValue,
-      'Failed to load user config',
+      t('thunk.loadUserConfig'),
       'getUserConfig'
     )
   }
@@ -274,7 +275,7 @@ export const setUserConfig = createAsyncThunk(
     const result = await callGit(
       () => window.git.setUserConfig({ name, email }),
       rejectWithValue,
-      'Failed to update user config',
+      t('thunk.updateUserConfig'),
       'setUserConfig'
     )
 
@@ -295,7 +296,7 @@ export const mergeBranch = createAsyncThunk(
     const result = await callGit(
       () => window.git.mergeBranch(sourceBranch),
       rejectWithValue,
-      'Failed to merge branch',
+      t('thunk.mergeBranch'),
       'mergeBranch'
     )
 
@@ -326,7 +327,7 @@ export const getBranchCommits = createAsyncThunk(
     const result = await callGit(
       () => window.git.getBranchCommits(branchName, limit),
       rejectWithValue,
-      'Failed to load branch commits',
+      t('thunk.loadBranchCommits'),
       'getBranchCommits'
     )
 
@@ -347,7 +348,7 @@ export const getCommitDiff = createAsyncThunk(
     const result = await callGit(
       () => window.git.getCommitDiff(commitHash),
       rejectWithValue,
-      'Failed to load commit diff',
+      t('thunk.loadCommitDiff'),
       'getCommitDiff'
     )
 
@@ -369,7 +370,7 @@ export const getRangeDiff = createAsyncThunk(
     const result = await callGit(
       () => window.git.getRangeDiff(fromRef, toRef),
       rejectWithValue,
-      'Failed to load range diff',
+      t('thunk.loadRangeDiff'),
       'getRangeDiff'
     )
 
@@ -382,13 +383,13 @@ export const checkoutCommit = createAsyncThunk(
   'git/checkoutCommit',
   async (commitHash, { rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.checkoutCommit(commitHash),
       rejectWithValue,
-      'Failed to checkout commit',
+      t('thunk.checkoutCommit'),
       'checkoutCommit'
     )
 
@@ -407,12 +408,12 @@ export const resetToCommit = createAsyncThunk(
   'git/resetToCommit',
   async ({ commitHash, mode }, { rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
     const result = await callGit(
       () => window.git.resetToCommit({ commitHash, mode }),
       rejectWithValue,
-      `Failed to reset (${mode})`,
+      t('thunk.reset', { mode }),
       'resetToCommit'
     )
     await Promise.all([
@@ -428,13 +429,13 @@ export const checkoutBranch = createAsyncThunk(
   'git/checkoutBranch',
   async (branchName, { rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.checkoutBranch(branchName),
       rejectWithValue,
-      'Failed to checkout branch',
+      t('thunk.checkoutBranch'),
       'checkoutBranch'
     )
     await dispatch(loadBranches())
@@ -446,13 +447,13 @@ export const deleteRemoteBranch = createAsyncThunk(
   'git/deleteRemoteBranch',
   async (branchName, { rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.deleteRemoteBranch(branchName),
       rejectWithValue,
-      'Failed to delete remote branch',
+      t('thunk.deleteRemoteBranch'),
       'deleteRemoteBranch'
     )
     await dispatch(loadBranches())
@@ -464,13 +465,13 @@ export const fetchFromRemote = createAsyncThunk(
   'git/fetchFromRemote',
   async (pruneBranches = false, { rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.fetch(pruneBranches),
       rejectWithValue,
-      'Failed to fetch from remote',
+      t('thunk.fetch'),
       'fetchFromRemote'
     )
     await dispatch(loadBranches())
@@ -482,13 +483,13 @@ export const pullFromRemote = createAsyncThunk(
   'git/pullFromRemote',
   async (strategy, { rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.branchPull(strategy),
       rejectWithValue,
-      'Failed to pull from remote',
+      t('thunk.pull'),
       'pullFromRemote'
     )
     await dispatch(loadBranches())
@@ -502,13 +503,13 @@ export const updateBranchFromRemote = createAsyncThunk(
   'git/updateBranchFromRemote',
   async (branchName, { rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.updateBranchFromRemote(branchName),
       rejectWithValue,
-      'Failed to update branch',
+      t('thunk.updateBranch'),
       'updateBranchFromRemote'
     )
     // On failure callGit returns a rejectWithValue(...) object (no `success`), which
@@ -524,13 +525,13 @@ export const pushToRemote = createAsyncThunk(
   'git/pushToRemote',
   async (forcePush = false, { rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.branchPush(forcePush),
       rejectWithValue,
-      'Failed to push to remote',
+      t('thunk.push'),
       'pushToRemote'
     )
     await dispatch(loadBranches())
@@ -542,7 +543,7 @@ export const commitChanges = createAsyncThunk(
   'git/commitChanges',
   async (commitMessage, { rejectWithValue, dispatch, getState }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     // Mark the start of this operation
@@ -551,7 +552,7 @@ export const commitChanges = createAsyncThunk(
     const result = await callGit(
       () => window.git.commit(commitMessage),
       rejectWithValue,
-      'Failed to commit changes',
+      t('thunk.commit'),
       'commitChanges'
     )
     await Promise.all([
@@ -567,7 +568,7 @@ export const discardFileChanges = createAsyncThunk(
   'git/discardFileChanges',
   async (files, { rejectWithValue, dispatch, getState }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     // Mark the start of this operation
@@ -576,7 +577,7 @@ export const discardFileChanges = createAsyncThunk(
     const result = await callGit(
       () => window.git.discardFileChanges(Array.isArray(files) ? files : [files]),
       rejectWithValue,
-      'Failed to discard file changes',
+      t('thunk.discard'),
       'discardFileChanges'
     )
 
@@ -590,13 +591,13 @@ export const stageFile = createAsyncThunk(
   'git/stageFile',
   async (file, { getState, rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.stageFile(file),
       rejectWithValue,
-      'Failed to stage file',
+      t('thunk.stage'),
       'stageFile'
     )
 
@@ -609,13 +610,13 @@ export const unstageFile = createAsyncThunk(
   'git/unstageFile',
   async (file, { getState, rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.unstageFile(file),
       rejectWithValue,
-      'Failed to unstage file',
+      t('thunk.unstage'),
       'unstageFile'
     )
 
@@ -629,14 +630,14 @@ export const loadFileStatus = createAsyncThunk(
   'git/loadFileStatus',
   async (_, { rejectWithValue, dispatch, getState }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
     // Mark the start of this operation
     markOperationStart(dispatch, getState)
     const result = await callGit(
       () => window.git.getStatus(),
       rejectWithValue,
-      'Failed to load file status',
+      t('thunk.loadFileStatus'),
       'getStatus'
     )
 
@@ -649,13 +650,13 @@ export const fetchCommandHistory = createAsyncThunk(
   'git/fetchCommandHistory',
   async (_, { rejectWithValue, getState, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.getCommandHistory(),
       rejectWithValue,
-      'Error updating command history',
+      t('thunk.updateCmdHistory'),
       'getCommandHistory'
     )
 
@@ -670,13 +671,13 @@ export const clearCommandHistory = createAsyncThunk(
   'git/clearCommandHistory',
   async (_, { rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.clearCommandHistory(),
       rejectWithValue,
-      'Error clearing command history',
+      t('thunk.clearCmdHistory'),
       'clearCommandHistory'
     )
 
@@ -690,13 +691,13 @@ export const selectRepository = createAsyncThunk(
   'git/selectRepository',
   async (_, { rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.selectRepository(),
       rejectWithValue,
-      'Error selecting repository',
+      t('thunk.selectRepo'),
       'selectRepository'
     )
     await dispatch(loadCommitHistory())
@@ -709,13 +710,13 @@ export const openRepository = createAsyncThunk(
   'git/openRepository',
   async (path, { rejectWithValue, dispatch }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.openRepository(path),
       rejectWithValue,
-      'Error opening repository',
+      t('thunk.openRepo'),
       'openRepository'
     )
     await dispatch(loadCommitHistory())
@@ -728,12 +729,12 @@ export const listWorktrees = createAsyncThunk(
   'git/listWorktrees',
   async (_, { rejectWithValue }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
     return callGit(
       () => window.git.listWorktrees(),
       rejectWithValue,
-      'Error listing worktrees',
+      t('thunk.listWorktrees'),
       'listWorktrees'
     )
   }
@@ -743,13 +744,13 @@ export const getCachedDiff = createAsyncThunk(
   'git/getCachedDiff',
   async (_, { rejectWithValue }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     const result = await callGit(
       () => window.git.getCachedDiff(),
       rejectWithValue,
-      'Failed to get cached diff',
+      t('thunk.cachedDiff'),
       'getCachedDiff'
     )
 
@@ -761,7 +762,7 @@ export const getFileDiff = createAsyncThunk(
   'git/getFileDiff',
   async ({ file, isStaged }, { rejectWithValue, dispatch, getState }) => {
     if (!window.git) {
-      return rejectWithValue('Git API not initialized')
+      return rejectWithValue(t('thunk.apiNotInit'))
     }
 
     // Mark the start of this operation
@@ -770,7 +771,7 @@ export const getFileDiff = createAsyncThunk(
     const result = await callGit(
       () => window.git.getFileDiff(file, isStaged),
       rejectWithValue,
-      'Failed to get file diff',
+      t('thunk.fileDiff'),
       'getFileDiff'
     )
 
@@ -789,7 +790,7 @@ export const loadStashes = createAsyncThunk(
     const result = await callGit(
       () => window.git.stashList(),
       rejectWithValue,
-      'Failed to load stashes',
+      t('thunk.loadStashes'),
       'stashList'
     )
     await dispatch(fetchCommandHistory())
@@ -815,7 +816,7 @@ export const pushStash = createAsyncThunk(
           ? window.git.stashExcludeStaged(message)
           : window.git.stashPush(message, files, keepIndex),
       rejectWithValue,
-      'Failed to push stash',
+      t('thunk.pushStash'),
       excludeStaged ? 'stashExcludeStaged' : 'stashPush'
     )
     await Promise.all([dispatch(loadStashes()), dispatch(loadFileStatus())])
@@ -831,7 +832,7 @@ export const applyStash = createAsyncThunk(
     const result = await callGit(
       () => window.git.stashApply(stashIndex),
       rejectWithValue,
-      'Failed to apply stash',
+      t('thunk.applyStash'),
       'stashApply'
     )
     await Promise.all([dispatch(loadStashes()), dispatch(loadFileStatus())])
@@ -847,7 +848,7 @@ export const popStash = createAsyncThunk(
     const result = await callGit(
       () => window.git.stashPop(stashIndex),
       rejectWithValue,
-      'Failed to pop stash',
+      t('thunk.popStash'),
       'stashPop'
     )
     await Promise.all([dispatch(loadStashes()), dispatch(loadFileStatus())])
@@ -863,7 +864,7 @@ export const dropStash = createAsyncThunk(
     const result = await callGit(
       () => window.git.stashDrop(stashIndex),
       rejectWithValue,
-      'Failed to drop stash',
+      t('thunk.dropStash'),
       'stashDrop'
     )
     await dispatch(loadStashes())
@@ -879,7 +880,7 @@ export const getStashDiff = createAsyncThunk(
     const result = await callGit(
       () => window.git.getStashDiff(stashIndex),
       rejectWithValue,
-      'Failed to get stash diff',
+      t('thunk.stashDiff'),
       'getStashDiff'
     )
     return result
@@ -894,7 +895,7 @@ export const renameStash = createAsyncThunk(
     const result = await callGit(
       () => window.git.renameStash(stashIndex, newMessage),
       rejectWithValue,
-      'Failed to rename stash',
+      t('thunk.renameStash'),
       'renameStash'
     )
     // Only proceed with updates if successful
@@ -911,20 +912,20 @@ export const fastForwardAllBranches = createAsyncThunk(
 
     // Mark the start of this operation
     markOperationStart(dispatch, getState)
-    dispatch(setLoading('Running Fast-Forward All...'))
+    dispatch(setLoading(t('thunk.ffRunning')))
 
     try {
       // Step 1: fetch all --prune
-      dispatch(setLoading('Fetching from remote...'))
+      dispatch(setLoading(t('thunk.ffFetching')))
       const fetchRes = await window.git.exec('git fetch --all --prune')
       if (!fetchRes.success) {
-        throw new Error(fetchRes.message || 'Fetch failed')
+        throw new Error(fetchRes.message || t('thunk.ffFetchFailed'))
       }
 
       // Step 2: Get current branch name
       const currentBranchRes = await window.git.exec('git branch --show-current')
       if (!currentBranchRes.success) {
-        throw new Error(currentBranchRes.message || 'Failed to identify current branch')
+        throw new Error(currentBranchRes.message || t('thunk.ffNoCurrent'))
       }
       const originalBranch = currentBranchRes.data.trim()
 
@@ -933,7 +934,7 @@ export const fastForwardAllBranches = createAsyncThunk(
         "git for-each-ref --format='%(refname:short) %(upstream:short)' refs/heads"
       )
       if (!forEachRefRes.success) {
-        throw new Error(forEachRefRes.message || 'Failed to list tracking branches')
+        throw new Error(forEachRefRes.message || t('thunk.ffListFailed'))
       }
 
       const branchLines = forEachRefRes.data
@@ -954,12 +955,12 @@ export const fastForwardAllBranches = createAsyncThunk(
         dispatch(
           showResultDialog({
             variant: 'info',
-            title: 'Fast-Forward',
-            content: 'No tracking branches found to update.'
+            title: t('thunk.ffTitle'),
+            content: t('thunk.ffNone')
           })
         )
         await dispatch(loadBranches())
-        return { success: true, message: 'No tracking branches found to update.' }
+        return { success: true, message: t('thunk.ffNone') }
       }
 
       const results = []
@@ -968,7 +969,7 @@ export const fastForwardAllBranches = createAsyncThunk(
 
       // Step 4: Iterate and update tracking branches
       for (const { branchName, upstreamName } of trackingBranches) {
-        dispatch(setLoading(`Updating ${branchName}...`))
+        dispatch(setLoading(t('thunk.ffUpdating', { name: branchName })))
 
         // Checkout the target branch
         const checkoutRes = await window.git.exec(`git checkout ${branchName}`)
@@ -991,7 +992,7 @@ export const fastForwardAllBranches = createAsyncThunk(
 
       // Step 5: Restore original branch
       if (originalBranch) {
-        dispatch(setLoading(`Restoring current branch (${originalBranch})...`))
+        dispatch(setLoading(t('thunk.ffRestoring', { name: originalBranch })))
         await window.git.exec(`git checkout ${originalBranch}`)
       }
 
@@ -1003,7 +1004,7 @@ export const fastForwardAllBranches = createAsyncThunk(
       ])
 
       // Build summary result
-      const summaryMsg = `Fast-Forward completed: ${successCount} updated successfully, ${failCount} skipped/failed.`
+      const summaryMsg = t('thunk.ffSummary', { ok: successCount, fail: failCount })
 
       // Show result via the in-house ResultDialog (matches main UI's
       // frosted-glass look). Clearing setLoading first so the LoadingModal
@@ -1018,16 +1019,16 @@ export const fastForwardAllBranches = createAsyncThunk(
         dispatch(
           showResultDialog({
             variant: 'warning',
-            title: 'Fast-Forward Partial Success',
-            content: `${summaryMsg}\n\nFailed branches:\n${failedDetails}`
+            title: t('thunk.ffPartialTitle'),
+            content: `${summaryMsg}\n\n${t('thunk.ffFailedBranches')}\n${failedDetails}`
           })
         )
       } else {
         dispatch(
           showResultDialog({
             variant: 'success',
-            title: 'Fast-Forward Success',
-            content: `All ${successCount} tracking branches successfully updated!`
+            title: t('thunk.ffSuccessTitle'),
+            content: t('thunk.ffAllOk', { n: successCount })
           })
         )
       }
@@ -1040,7 +1041,7 @@ export const fastForwardAllBranches = createAsyncThunk(
         dispatch(loadCommitHistory()),
         dispatch(fetchCommandHistory())
       ])
-      return rejectWithValue(err.message || 'Fast-Forward All failed')
+      return rejectWithValue(err.message || t('thunk.ffFailed'))
     } finally {
       dispatch(setLoading(''))
     }

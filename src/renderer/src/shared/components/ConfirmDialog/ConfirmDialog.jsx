@@ -1,13 +1,14 @@
 import React, { useEffect, useRef } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import styles from './ConfirmDialog.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 export const ConfirmDialog = ({
   show,
-  title = 'Confirm',
+  title,
   message,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   onConfirm,
   onCancel,
   variant = 'danger', // 'danger', 'warning', 'info'
@@ -15,6 +16,7 @@ export const ConfirmDialog = ({
   toggleValue = false,
   onToggleChange
 }) => {
+  const t = useT()
   const confirmBtnRef = useRef(null)
 
   // Keyboard shortcuts while dialog is open:
@@ -49,7 +51,7 @@ export const ConfirmDialog = ({
           <div className={styles.iconWrapper}>
             <AlertTriangle size={20} className={styles[`icon-${variant}`]} />
           </div>
-          <h3 className={styles.title}>{title}</h3>
+          <h3 className={styles.title}>{title ?? t('ui.confirm')}</h3>
         </div>
         <div className={styles.dialogBody}>
           <p className={styles.message}>{message}</p>
@@ -83,7 +85,7 @@ export const ConfirmDialog = ({
         </div>
         <div className={styles.dialogFooter}>
           <button onClick={onCancel} className={styles.cancelBtn}>
-            {cancelText}
+            {cancelText ?? t('ui.cancel')}
           </button>
           <button
             ref={confirmBtnRef}
@@ -91,7 +93,7 @@ export const ConfirmDialog = ({
             className={`${styles.confirmBtn} ${styles[`confirmBtn-${variant}`]}`}
             autoFocus
           >
-            {confirmText}
+            {confirmText ?? t('ui.confirm')}
           </button>
         </div>
       </div>

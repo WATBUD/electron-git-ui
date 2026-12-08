@@ -4,8 +4,10 @@ import { flushSync } from 'react-dom'
 import { Copy, Check, X, Sparkles } from 'lucide-react'
 import { ModalPortal } from '../ModalPortal'
 import styles from './DiffModal.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 export const DiffModal = ({ diff, onClose, show }) => {
+  const t = useT()
   const [copied, setCopied] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
   const [generatedMessage, setGeneratedMessage] = useState('')
@@ -22,8 +24,8 @@ export const DiffModal = ({ diff, onClose, show }) => {
   const displayDiff =
     diff ||
     (diff === ''
-      ? 'No staged changes found. Stage some changes to see the diff.'
-      : 'No staged changes found.')
+      ? t('ui.diff.noStagedHint')
+      : t('ui.diff.noStaged'))
 
   const isValidMessage = (message) => {
     if (!message) return false
@@ -226,17 +228,13 @@ Diff:\n${truncatedDiff}\n\nCommit message:`
         setGeneratedMessage(
           'Gemini API quota exceeded. Free tier has limits. Please try again later or check billing.'
         )
-        alert(
-          '⚠️ Gemini API quota exceeded\n\nFree tier has usage limits. Please try again later or consider upgrading your plan.'
-        )
+        alert(t('ui.diff.quotaAlert'))
       } else if (error.message && error.message.includes('All models failed')) {
         setGeneratedMessage('All AI models are currently unavailable. Please try again later.')
-        alert(
-          '⚠️ All AI models unavailable\n\nAll Gemini models are currently experiencing issues. Please try again in a few minutes.'
-        )
+        alert(t('ui.diff.allModelsAlert'))
       } else {
         setGeneratedMessage('Failed to generate commit message. Please try again.')
-        alert('⚠️ Generation failed\n\nUnable to generate commit message. Please try again.')
+        alert(t('ui.diff.failedAlert'))
       }
     } finally {
       setIsGenerating(false)
@@ -260,38 +258,38 @@ Diff:\n${truncatedDiff}\n\nCommit message:`
       <div className={styles.diffModalOverlay} onClick={onClose}>
         <div className={styles.diffModalContent} onClick={(e) => e.stopPropagation()}>
           <div className={styles.diffModalHeader}>
-            <h3>Git Cached Diff</h3>
+            <h3>{t('ui.diff.title')}</h3>
             <div className={styles.viewToggle}>
               <button
                 className={`${styles.toggleBtn} ${viewMode === 'diff' ? styles.active : ''}`}
                 onClick={() => setViewMode('diff')}
               >
-                Diff
+                {t('ui.diff.diff')}
               </button>
               <button
                 className={`${styles.toggleBtn} ${viewMode === 'message' ? styles.active : ''}`}
                 onClick={() => setViewMode('message')}
                 disabled={!isValidMessage(generatedMessage)}
               >
-                AI Message
+                {t('ui.diff.aiMessage')}
               </button>
             </div>
             <div className={styles.headerActions}>
               <button
                 className={`${styles.generateBtn} ${isGenerating ? styles.generating : ''}`}
                 onClick={generateCommitMessage}
-                title="Generate commit message with AI"
+                title={t('ui.diff.generateTip')}
                 disabled={isGenerating}
               >
                 {isGenerating ? (
                   <>
                     <Sparkles size={18} className={styles.spinning} />
-                    <span>Generating...</span>
+                    <span>{t('ui.diff.generating')}</span>
                   </>
                 ) : (
                   <>
                     <Sparkles size={18} />
-                    <span>AI Commit</span>
+                    <span>{t('ui.diff.aiCommit')}</span>
                   </>
                 )}
               </button>
@@ -299,10 +297,10 @@ Diff:\n${truncatedDiff}\n\nCommit message:`
                 <button
                   className={styles.copyAndCommitBtn}
                   onClick={handleCopyAndCommit}
-                  title="Copy AI message and open Commit dialog"
+                  title={t('ui.diff.copyAndCommitTip')}
                 >
                   <Sparkles size={18} />
-                  <span>Copy & Commit</span>
+                  <span>{t('ui.diff.copyAndCommit')}</span>
                 </button>
               )}
               <button
@@ -310,12 +308,12 @@ Diff:\n${truncatedDiff}\n\nCommit message:`
                 onClick={handleCopy}
                 title={
                   viewMode === 'message' && isValidMessage(generatedMessage)
-                    ? 'Copy commit message to clipboard'
-                    : 'Copy diff to clipboard'
+                    ? t('ui.diff.copyMessageTip')
+                    : t('ui.diff.copyDiffTip')
                 }
               >
                 {copied ? <Check size={18} /> : <Copy size={18} />}
-                <span>{copied ? 'Copied!' : 'Copy'}</span>
+                <span>{copied ? t('ui.copied') : t('ui.copy')}</span>
               </button>
               <button className={styles.closeBtn} onClick={onClose}>
                 <X size={20} />
@@ -326,7 +324,7 @@ Diff:\n${truncatedDiff}\n\nCommit message:`
             <div className={styles.diffModalBody}>
               <div className={styles.generatedMessageContainer}>
                 <div className={styles.generatedMessageHeader}>
-                  <h4>Generated Commit Message</h4>
+                  <h4>{t('ui.diff.generatedMessage')}</h4>
                 </div>
                 <div className={styles.generatedMessageContent}>
                   <pre

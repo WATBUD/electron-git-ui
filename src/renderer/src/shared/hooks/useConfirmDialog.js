@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useT } from '@renderer/shared/i18n'
 
 const initialConfirmState = {
   show: false,
@@ -14,6 +15,8 @@ const initialConfirmState = {
 }
 
 export const useConfirmDialog = () => {
+  // Subscribes the host component to language changes so titles re-render.
+  const t = useT()
   const [confirmDialog, setConfirmDialog] = useState(initialConfirmState)
 
   const requestConfirm = ({
@@ -66,40 +69,34 @@ export const useConfirmDialog = () => {
   const getDefaultMessage = (type, name, isRemote, mode) => {
     switch (type) {
       case 'tag': {
-        if (mode === 'local') {
-          return `Delete the local copy of tag "${name}"? Remote tag will be kept.`
-        }
-        if (mode === 'remote') {
-          return `Delete the remote tag "${name}" on origin? Local tag will be kept.`
-        }
-        return `Delete the tag "${name}" from both local and remote repositories?`
+        if (mode === 'local') return t('page.confirm.msg.tagLocal', { name })
+        if (mode === 'remote') return t('page.confirm.msg.tagRemote', { name })
+        return t('page.confirm.msg.tagBoth', { name })
       }
       case 'branch':
-        if (isRemote) {
-          return `Are you sure you want to delete the remote branch "${name}"? This action cannot be undone.`
-        }
-        return `Are you sure you want to delete the local branch "${name}"? This action cannot be undone.`
+        if (isRemote) return t('page.confirm.msg.branchRemote', { name })
+        return t('page.confirm.msg.branchLocal', { name })
       case 'reset':
-        return `Reset HEAD to ${name}? This will move the current branch tip.`
+        return t('page.confirm.msg.reset', { name })
       case 'stash':
-        return `Permanently delete this stash?\n"${name}"`
+        return t('page.confirm.msg.stash', { name })
       default:
-        return `Are you sure you want to proceed?`
+        return t('page.confirm.msg.default')
     }
   }
 
   const getTitle = (type) => {
     switch (type) {
       case 'tag':
-        return 'Delete Tag'
+        return t('page.confirm.title.tag')
       case 'branch':
-        return 'Delete Branch'
+        return t('page.confirm.title.branch')
       case 'reset':
-        return 'Reset HEAD'
+        return t('page.confirm.title.reset')
       case 'stash':
-        return 'Drop Stash'
+        return t('page.confirm.title.stash')
       default:
-        return 'Confirm'
+        return t('page.confirm.title.default')
     }
   }
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { RefreshCw } from 'lucide-react'
+import { useT, t as translate } from '@renderer/shared/i18n'
 import styles from './GitGraphTree.module.css'
 
 const ROW_H = 26
@@ -55,6 +56,7 @@ function RefBadge({ refDec }) {
 }
 
 export const GitGraphTree = () => {
+  const t = useT()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -68,7 +70,7 @@ export const GitGraphTree = () => {
 
   const load = useCallback(async () => {
     if (!window.git?.graphLog) {
-      setError('graphLog IPC not available — restart the app')
+      setError(translate('graph.ipcUnavailable'))
       return
     }
     setLoading(true)
@@ -76,7 +78,7 @@ export const GitGraphTree = () => {
     try {
       const result = await window.git.graphLog({ limit: 5000 })
       if (!result.success) {
-        setError(result.message || 'Failed to load graph')
+        setError(result.message || translate('graph.loadFailed'))
         setRows([])
       } else {
         const r = result.data?.rows || []
@@ -203,27 +205,27 @@ export const GitGraphTree = () => {
   return (
     <div className={styles.tree}>
       <div className={styles.toolbar}>
-        <span className={styles.toolbarTitle}>Graph</span>
-        <span className={styles.toolbarCount}>{total} commits</span>
+        <span className={styles.toolbarTitle}>{t('graph.title')}</span>
+        <span className={styles.toolbarCount}>{t('graph.commitCount', { n: total })}</span>
         <div className={styles.toolbarSpacer} />
         <button
           type="button"
           className={styles.toolbarBtn}
           onClick={load}
           disabled={loading}
-          title="Reload graph"
+          title={t('graph.reload')}
         >
           <RefreshCw size={12} />
-          <span>{loading ? 'Loading…' : 'Refresh'}</span>
+          <span>{loading ? t('common.loading') : t('graph.refresh')}</span>
         </button>
       </div>
 
       {error ? (
         <div className={styles.error}>{error}</div>
       ) : loading && rows.length === 0 ? (
-        <div className={styles.loading}>Loading commits…</div>
+        <div className={styles.loading}>{t('graph.loadingCommits')}</div>
       ) : rows.length === 0 ? (
-        <div className={styles.empty}>No commits</div>
+        <div className={styles.empty}>{t('graph.noCommits')}</div>
       ) : (
         <div className={styles.viewport}>
           <div ref={scrollerRef} className={styles.scroller}>

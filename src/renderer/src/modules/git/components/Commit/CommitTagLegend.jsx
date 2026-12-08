@@ -3,8 +3,10 @@ import { Tag } from 'lucide-react'
 import { CommitDisplayOptionsMenu } from './CommitDisplayOptions'
 import { TEXT_SIZE, ICON_SIZE } from './constants'
 import styles from './CommitDisplayOptions.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 export const CommitTagLegend = ({ commitDisplay, toggleCommitDisplay, style }) => {
+  const t = useT()
   return (
     <div className={styles.tagLegend} style={style}>
       <CommitDisplayOptionsMenu options={commitDisplay} toggle={toggleCommitDisplay} />
@@ -19,7 +21,7 @@ export const CommitTagLegend = ({ commitDisplay, toggleCommitDisplay, style }) =
           <Tag size={ICON_SIZE - 4} />
         </span>
         <span className={styles.legendText} style={{ fontSize: `${TEXT_SIZE - 2}px` }}>
-          Local only
+          {t('commitLegend.localOnly')}
         </span>
       </span>
       <span className={styles.legendItem} style={{ gap: `${TEXT_SIZE / 3}px` }}>
@@ -33,7 +35,7 @@ export const CommitTagLegend = ({ commitDisplay, toggleCommitDisplay, style }) =
           <Tag size={ICON_SIZE - 4} />
         </span>
         <span className={styles.legendText} style={{ fontSize: `${TEXT_SIZE - 2}px` }}>
-          Remote only
+          {t('commitLegend.remoteOnly')}
         </span>
       </span>
       <span className={styles.legendItem} style={{ gap: `${TEXT_SIZE / 3}px` }}>
@@ -47,7 +49,7 @@ export const CommitTagLegend = ({ commitDisplay, toggleCommitDisplay, style }) =
           <Tag size={ICON_SIZE - 4} />
         </span>
         <span className={styles.legendText} style={{ fontSize: `${TEXT_SIZE - 2}px` }}>
-          Synced
+          {t('commitLegend.synced')}
         </span>
       </span>
       <span className={styles.legendItem} style={{ gap: `${TEXT_SIZE / 3}px` }}>
@@ -61,7 +63,7 @@ export const CommitTagLegend = ({ commitDisplay, toggleCommitDisplay, style }) =
           <Tag size={ICON_SIZE - 4} />
         </span>
         <span className={styles.legendText} style={{ fontSize: `${TEXT_SIZE - 2}px` }}>
-          Divergent
+          {t('commitLegend.divergent')}
         </span>
       </span>
     </div>

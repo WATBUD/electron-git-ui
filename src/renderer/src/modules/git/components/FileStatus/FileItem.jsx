@@ -4,6 +4,7 @@ import { ArrowLeft, Plus } from 'lucide-react'
 import styles from './FileStatus.module.css'
 import { PathMode } from './pathMode'
 import { formatBytes } from './fileSize'
+import { useT } from '@renderer/shared/i18n'
 
 // 'short' returns the last two segments — parent dir + filename — so users
 // see just enough context to disambiguate without the full tree. Files at
@@ -33,6 +34,7 @@ export const FileItem = React.memo(
     showSize = false,
     size
   }) => {
+    const t = useT()
     const handleClick = (e) => {
       if (e.target.closest('input') || e.target.closest('button')) return
       onFileClick(file.file, isStaged, e)
@@ -64,13 +66,13 @@ export const FileItem = React.memo(
           </span>
         </div>
         {showSize && (
-          <span className={styles.fileSize} title="File size">
+          <span className={styles.fileSize} title={t('files.fileSize')}>
             {size == null ? '—' : formatBytes(size)}
           </span>
         )}
         <div className={styles.fileActions}>
           {isStaged ? (
-            <CustomTooltip title="Unstage file">
+            <CustomTooltip title={t('files.unstageFile')}>
               <button
                 onClick={(e) => {
                   e.stopPropagation()
@@ -83,7 +85,7 @@ export const FileItem = React.memo(
               </button>
             </CustomTooltip>
           ) : (
-            <CustomTooltip title="Stage file">
+            <CustomTooltip title={t('files.stageFile')}>
               <button
                 onClick={(e) => {
                   e.stopPropagation()

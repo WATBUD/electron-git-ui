@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { ModalPortal } from '../../../../shared/components/ModalPortal'
 import styles from './CommitDialog.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 export const CommitDialog = ({
   show,
@@ -13,6 +14,7 @@ export const CommitDialog = ({
   commitAndPush,
   setCommitAndPush
 }) => {
+  const t = useT()
   const textareaRef = useRef(null)
 
   useEffect(() => {
@@ -32,17 +34,17 @@ export const CommitDialog = ({
     <ModalPortal>
       <div className={styles.dialogOverlay} onClick={onClose}>
         <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
-          <h3>Commit Changes</h3>
+          <h3>{t('commitDialog.title')}</h3>
           <div className={styles.dialogContent}>
             <textarea
               ref={textareaRef}
               value={commitMessage}
               onChange={(e) => setCommitMessage(e.target.value)}
-              placeholder="Enter commit message..."
+              placeholder={t('commitDialog.placeholder')}
               className={styles.commitMessageInput}
             />
             <label className={styles.checkboxLabel}>
-              <span>Push after commit</span>
+              <span>{t('commitDialog.pushAfter')}</span>
               <div style={{ position: 'relative' }}>
                 <input
                   type="checkbox"
@@ -63,14 +65,14 @@ export const CommitDialog = ({
           </div>
           <div className={styles.dialogButtons}>
             <button onClick={onClose} className={styles.cancelBtn}>
-              Cancel
+              {t('commitDialog.cancel')}
             </button>
             <button
               onClick={onConfirm}
               disabled={loading || !commitMessage.trim()}
               className={styles.confirmBtn}
             >
-              {commitAndPush ? 'Commit & Push' : 'Commit'}
+              {commitAndPush ? t('commitDialog.commitAndPush') : t('commitDialog.commit')}
             </button>
           </div>
         </div>

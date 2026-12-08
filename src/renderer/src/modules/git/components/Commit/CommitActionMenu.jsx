@@ -5,6 +5,7 @@ import { TagSubmenu } from '../Tag/TagSubmenu'
 import { ResetSubmenu } from './ResetSubmenu'
 import { useClickOutsideMenu, copyToClipboard } from '../BranchList/menuShared'
 import branchStyles from '../BranchList/BranchList.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 /**
  * Context menu for `type='commit'`.
@@ -29,6 +30,7 @@ export const CommitActionMenu = ({
   onRequestResetToCommit,
   onPushTag
 }) => {
+  const t = useT()
   const menuRef = useRef(null)
   const submenuRef = useRef(null)
   const [hoveredTag, setHoveredTag] = useState(null)
@@ -80,7 +82,7 @@ export const CommitActionMenu = ({
             }}
           >
             <Tag size={14} />
-            <span>Create Tag</span>
+            <span>{t('commitMenu.createTag')}</span>
           </button>
           <button
             className={branchStyles.contextMenuItem}
@@ -94,7 +96,7 @@ export const CommitActionMenu = ({
             }}
           >
             <GitBranch size={14} />
-            <span>Checkout Commit</span>
+            <span>{t('commitMenu.checkoutCommit')}</span>
           </button>
           <button
             className={branchStyles.contextMenuItem}
@@ -109,7 +111,7 @@ export const CommitActionMenu = ({
             }}
           >
             <Copy size={14} />
-            <span>Copy Hash</span>
+            <span>{t('commitMenu.copyHash')}</span>
           </button>
 
           {onCompareToCommit && (
@@ -125,7 +127,7 @@ export const CommitActionMenu = ({
               }}
             >
               <GitCompare size={14} />
-              <span>Compare {currentBranch || 'HEAD'} → this commit</span>
+              <span>{t('commitMenu.compare', { from: currentBranch || 'HEAD' })}</span>
             </button>
           )}
 
@@ -135,7 +137,7 @@ export const CommitActionMenu = ({
               onMouseEnter={handleResetHover}
             >
               <RotateCcw size={14} />
-              <span>Reset HEAD to here</span>
+              <span>{t('commitMenu.resetHere')}</span>
               <ChevronRight size={14} className={branchStyles.submenuArrow} />
             </button>
           )}

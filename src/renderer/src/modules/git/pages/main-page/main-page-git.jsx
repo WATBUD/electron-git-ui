@@ -54,6 +54,7 @@ import {
   closeResultDialog
 } from '../../store/git'
 import styles from './main-page-git.module.css'
+import { useT } from '@renderer/shared/i18n'
 import { LoadingModal } from '../../../../shared/components/LoadingModal'
 import { GIT_TABS } from '../../constants/tabs'
 import { useActiveTabHook } from '../../hooks/useActiveTabHook'
@@ -69,6 +70,7 @@ import {
 } from 'lucide-react'
 
 export const MainPageGit = () => {
+  const t = useT()
   const [newBranchName, setNewBranchName] = useState('')
   const [activeTab, setActiveTab] = useState(GIT_TABS.PROJECTS)
   const { confirmDialog, requestConfirm, handleConfirm, handleCancel, setToggleValue, getTitle } =
@@ -184,18 +186,18 @@ export const MainPageGit = () => {
   const getStatusText = (file) => {
     if (file.statusType) {
       const { staged, working } = file.statusType
-      if (staged === 'U' || working === 'U') return 'Conflict'
-      if (staged === 'M') return 'Staged Changes'
-      if (staged === 'A') return 'Staged Addition'
-      if (staged === 'D') return 'Staged Deletion'
-      if (staged === 'R') return 'Staged Rename'
-      if (staged === 'C') return 'Staged Copy'
-      if (working === 'M') return 'Working Changes'
-      if (working === 'A') return 'Working Addition'
-      if (working === 'D') return 'Working Deletion'
-      if (working === '?') return 'Untracked'
+      if (staged === 'U' || working === 'U') return t('page.status.conflict')
+      if (staged === 'M') return t('page.status.stagedChanges')
+      if (staged === 'A') return t('page.status.stagedAddition')
+      if (staged === 'D') return t('page.status.stagedDeletion')
+      if (staged === 'R') return t('page.status.stagedRename')
+      if (staged === 'C') return t('page.status.stagedCopy')
+      if (working === 'M') return t('page.status.workingChanges')
+      if (working === 'A') return t('page.status.workingAddition')
+      if (working === 'D') return t('page.status.workingDeletion')
+      if (working === '?') return t('page.status.untracked')
     }
-    return 'Unknown'
+    return t('page.status.unknown')
   }
 
   const getStatusIcon = (file) => {
@@ -248,9 +250,9 @@ export const MainPageGit = () => {
   // hard mode adds an extra warning since working tree is wiped.
   const handleRequestResetToCommit = (commitHash, mode) => {
     const modeText = {
-      soft: 'Soft (keep all changes staged)',
-      mixed: 'Mixed (keep changes unstaged, default)',
-      hard: 'Hard — DISCARD all working-tree & staged changes'
+      soft: t('page.reset.soft'),
+      mixed: t('page.reset.mixed'),
+      hard: t('page.reset.hard')
     }[mode]
     requestConfirm({
       type: 'reset',
@@ -284,8 +286,8 @@ export const MainPageGit = () => {
       toggle: isRemote
         ? null
         : {
-            label: 'Force delete (allow unmerged commits)',
-            hint: 'Use git branch -D — irreversibly drops commits not merged elsewhere.',
+            label: t('page.branch.forceDelete'),
+            hint: t('page.branch.forceDeleteHint'),
             defaultValue: false
           },
       onConfirm: async ({ toggleValue }) => {
@@ -547,8 +549,10 @@ export const MainPageGit = () => {
         show={confirmDialog.show}
         title={getTitle(confirmDialog.type)}
         message={confirmDialog.message}
-        confirmText={confirmDialog.toggleValue ? 'Force Delete' : 'Delete'}
-        cancelText="Cancel"
+        confirmText={
+          confirmDialog.toggleValue ? t('page.confirm.forceDelete') : t('page.confirm.delete')
+        }
+        cancelText={t('page.confirm.cancel')}
         variant="danger"
         onConfirm={handleConfirm}
         onCancel={handleCancel}

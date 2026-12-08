@@ -2,8 +2,10 @@ import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useSelector } from 'react-redux'
 import styles from './FooterArea.module.css'
 import { GitHistory } from '../../components/GitHistory/GitHistory'
+import { useT } from '@renderer/shared/i18n'
 
 export const FooterArea = () => {
+  const t = useT()
   const gitState = useSelector((state) => state.git)
   const showFooter = useSelector((state) => state.git.showFooter)
   const [activeCommandTab, setActiveCommandTab] = useState('history')
@@ -102,7 +104,7 @@ export const FooterArea = () => {
       {activeCommandTab === 'history' && <GitHistory />}
       {activeCommandTab === 'terminal' && (
         <div className={styles.terminalContainer}>
-          <div className={styles.terminalContent}>Terminal content will be implemented here</div>
+          <div className={styles.terminalContent}>{t('layout.terminalPlaceholder')}</div>
         </div>
       )}
     </div>

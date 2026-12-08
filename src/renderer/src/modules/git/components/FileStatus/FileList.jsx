@@ -4,6 +4,7 @@ import { FileItem } from './FileItem'
 import styles from './FileStatus.module.css'
 import { PathMode } from './pathMode'
 import { CustomTooltip } from '../../../../shared/components/CustomTooltip'
+import { useT } from '@renderer/shared/i18n'
 
 // Virtual scrolling component for large file lists
 const VirtualFileList = ({
@@ -129,6 +130,7 @@ export const FileList = ({
   onUnstageAll,
   loading
 }) => {
+  const t = useT()
   const hasFiles = files.length > 0
   // Each toggle button flips between its mode and PathMode.NAME, so users
   // can pick either short or full without cycling through the other.
@@ -207,7 +209,7 @@ export const FileList = ({
           <span className={styles.fileCount}>{files.length}</span>
           <CustomTooltip
             title={
-              pathMode === PathMode.SHORT ? 'Show file names only' : 'Show parent folder + filename'
+              pathMode === PathMode.SHORT ? t('files.showNamesOnly') : t('files.showParentAndName')
             }
           >
             <button
@@ -223,7 +225,7 @@ export const FileList = ({
             </button>
           </CustomTooltip>
           <CustomTooltip
-            title={pathMode === PathMode.FULL ? 'Show file names only' : 'Show full paths'}
+            title={pathMode === PathMode.FULL ? t('files.showNamesOnly') : t('files.showFullPaths')}
           >
             <button
               onClick={(e) => {
@@ -237,7 +239,7 @@ export const FileList = ({
               {pathMode === PathMode.FULL ? <FileText size={14} /> : <FolderOpen size={14} />}
             </button>
           </CustomTooltip>
-          <CustomTooltip title={showSize ? 'Hide file sizes' : 'Show file sizes'}>
+          <CustomTooltip title={showSize ? t('files.hideSizes') : t('files.showSizes')}>
             <button
               onClick={(e) => {
                 e.stopPropagation()
@@ -255,11 +257,11 @@ export const FileList = ({
           <div className={styles.selectionActions}>
             {isStaged ? (
               <button onClick={onUnstageAll} className={styles.selectAllBtn} disabled={loading}>
-                Unstage All
+                {t('files.unstageAll')}
               </button>
             ) : (
               <button onClick={onStageAll} className={styles.selectAllBtn} disabled={loading}>
-                Stage All
+                {t('files.stageAll')}
               </button>
             )}
           </div>

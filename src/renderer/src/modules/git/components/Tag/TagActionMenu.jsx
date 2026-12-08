@@ -5,6 +5,7 @@ import {
   copyToClipboard
 } from '../BranchList/menuShared'
 import branchStyles from '../BranchList/BranchList.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 /**
  * Context menu for `type='tag'` (when the user right-clicks a tag badge directly).
@@ -25,6 +26,7 @@ export const TagActionMenu = ({
   onRequestDeleteTag,
   onPushTag
 }) => {
+  const t = useT()
   const menuRef = useRef(null)
   const [isPushing, setIsPushing] = useState(false)
   useClickOutsideMenu({ show, primaryRef: menuRef, onClose })
@@ -36,9 +38,9 @@ export const TagActionMenu = ({
   const isRemoteOnly = tag?.isRemoteOnly ?? remoteOnlyTags.includes(tag?.name)
   const isDivergent = tag?.isDivergent ?? divergentTags.includes(tag?.name)
   const deleteOptions = [
-    { mode: 'local', label: 'Delete Local Tag' },
-    { mode: 'remote', label: 'Delete Remote Tag' },
-    { mode: 'both', label: 'Delete Local + Remote' }
+    { mode: 'local', label: 'tag.deleteLocal' },
+    { mode: 'remote', label: 'tag.deleteRemote' },
+    { mode: 'both', label: 'tag.deleteBoth' }
   ]
   const visibleDelete =
     isLocalOnly || isDivergent
@@ -59,7 +61,7 @@ export const TagActionMenu = ({
           }}
         >
           <GitBranch size={14} />
-          <span>Checkout Tag</span>
+          <span>{t('tag.checkout')}</span>
         </button>
         {isLocalOnly && (
           <button
@@ -81,7 +83,7 @@ export const TagActionMenu = ({
             disabled={isPushing}
           >
             <Upload size={14} />
-            <span>{isPushing ? 'Pushing...' : 'Push to origin'}</span>
+            <span>{isPushing ? t('tag.pushing') : t('tag.pushToOrigin')}</span>
           </button>
         )}
         <button
@@ -93,7 +95,7 @@ export const TagActionMenu = ({
           }}
         >
           <Copy size={14} />
-          <span>Copy Tag Name</span>
+          <span>{t('tag.copyName')}</span>
         </button>
         {visibleDelete.map(({ mode, label }) => (
           <button
@@ -107,7 +109,7 @@ export const TagActionMenu = ({
             style={{ color: '#ff3b30' }}
           >
             <Trash2 size={14} />
-            <span>{label}</span>
+            <span>{t(label)}</span>
           </button>
         ))}
       </div>

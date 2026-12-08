@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { SlidersHorizontal, Check } from 'lucide-react'
 import { TEXT_SIZE, ICON_SIZE } from './constants'
 import styles from './CommitDisplayOptions.module.css'
+import { useT } from '@renderer/shared/i18n'
 
 const STORAGE_KEY = 'branchList:commitDisplay'
 const DEFAULT_OPTIONS = {
@@ -15,12 +16,12 @@ const DEFAULT_OPTIONS = {
 }
 
 const FIELDS = [
-  { key: 'hash', label: 'Hash' },
-  { key: 'author', label: 'Author' },
-  { key: 'date', label: 'Date' },
-  { key: 'tags', label: 'Tags' },
-  { key: 'branches', label: 'Branch tips' },
-  { key: 'message', label: 'Message' }
+  { key: 'hash', label: 'commitDisplay.hash' },
+  { key: 'author', label: 'commitDisplay.author' },
+  { key: 'date', label: 'commitDisplay.date' },
+  { key: 'tags', label: 'commitDisplay.tags' },
+  { key: 'branches', label: 'commitDisplay.branches' },
+  { key: 'message', label: 'commitDisplay.message' }
 ]
 
 export const useCommitDisplayOptions = () => {
@@ -51,6 +52,7 @@ export const useCommitDisplayOptions = () => {
  * Renders an icon button + dropdown panel; click-outside closes.
  */
 export const CommitDisplayOptionsMenu = ({ options, toggle }) => {
+  const t = useT()
   const [open, setOpen] = useState(false)
   // Panel uses `position: fixed` so an ancestor's `overflow: hidden` can't clip
   // it. We snapshot the button's viewport coords when opening.
@@ -100,7 +102,7 @@ export const CommitDisplayOptionsMenu = ({ options, toggle }) => {
           }}
         >
           <div className={styles.displayOptionsHeader} style={{ fontSize: `${TEXT_SIZE - 2}px` }}>
-            Show in commit row
+            {t('commitDisplay.header')}
           </div>
           {FIELDS.map(({ key, label }) => (
             <button
@@ -119,7 +121,7 @@ export const CommitDisplayOptionsMenu = ({ options, toggle }) => {
               >
                 {options[key] && <Check size={ICON_SIZE} />}
               </span>
-              <span>{label}</span>
+              <span>{t(label)}</span>
             </button>
           ))}
         </div>,
@@ -138,7 +140,7 @@ export const CommitDisplayOptionsMenu = ({ options, toggle }) => {
           height: `${ICON_SIZE + 6}px`
         }}
         onClick={handleToggle}
-        title="Commit display options"
+        title={t('commitDisplay.title')}
       >
         <SlidersHorizontal size={ICON_SIZE + 1} />
       </button>

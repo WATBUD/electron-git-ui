@@ -2,13 +2,15 @@ import React from 'react'
 import styles from './LeftSideBar.module.css'
 import { GIT_TABS } from '../../constants/tabs'
 import { Folder, GitBranch, FileText, Package, GitMerge } from 'lucide-react'
+import { useT } from '@renderer/shared/i18n'
 
 const LeftSideBar = ({ activeTab, onTabChange, isRepoSelected }) => {
+  const t = useT()
   const menuItems = [
-    { id: GIT_TABS.PROJECTS, label: 'Projects', icon: <Folder size={16} />, alwaysEnabled: true },
-    { id: GIT_TABS.BRANCH_VIEW, label: 'Branches', icon: <GitBranch size={16} /> },
-    { id: GIT_TABS.FILES, label: 'File Status', icon: <FileText size={16} /> },
-    { id: GIT_TABS.STASHES, label: 'Stashes', icon: <Package size={16} /> }
+    { id: GIT_TABS.PROJECTS, label: t('layout.tab.projects'), icon: <Folder size={16} />, alwaysEnabled: true },
+    { id: GIT_TABS.BRANCH_VIEW, label: t('layout.tab.branches'), icon: <GitBranch size={16} /> },
+    { id: GIT_TABS.FILES, label: t('layout.tab.fileStatus'), icon: <FileText size={16} /> },
+    { id: GIT_TABS.STASHES, label: t('layout.tab.stashes'), icon: <Package size={16} /> }
   ]
 
   return (
@@ -21,7 +23,7 @@ const LeftSideBar = ({ activeTab, onTabChange, isRepoSelected }) => {
             </span>
             <div className={styles.brandText}>
               <span className={styles.brandName}>Tide Git</span>
-              <span className={styles.brandTagline}>Workspace</span>
+              <span className={styles.brandTagline}>{t('layout.brandTagline')}</span>
             </div>
           </div>
         </div>

@@ -55,6 +55,10 @@ const EMPTY_LIST = []
 // Remote virtual list re-renders only when the visible window moves this many rows.
 const REMOTE_WINDOW_STEP = Math.max(1, Math.floor(OVERSCAN_ROWS / 2))
 
+// Renders `<b>…</b>` markers inside a translated string as <strong>.
+const renderBold = (text) =>
+  text.split(/<b>(.*?)<\/b>/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
+
 const BranchList = ({
   branches = [],
   remoteBranches = [],
@@ -494,11 +498,11 @@ const BranchList = ({
     // loadTags → loadBranches → expanded-commit refresh. Each individual
     // thunk's pending/fulfilled would otherwise clear loadingMessage and
     // make the loader flicker / disappear before the UI actually refreshes.
-    dispatch(setLoadingOverride('Creating tag…'))
+    dispatch(setLoadingOverride(t('branchList.creatingTag')))
     ;(async () => {
       try {
         await onCreateTag(tagName, branchName)
-        dispatch(setLoadingOverride('Refreshing branches…'))
+        dispatch(setLoadingOverride(t('branchList.refreshingBranches')))
         const expanded = Array.from(expandedBranches)
         await Promise.all(
           expanded.map((bn) =>
@@ -514,7 +518,7 @@ const BranchList = ({
         dispatch(clearLoadingOverride())
       }
     })()
-  }, [createTagState, onCreateTag, expandedBranches, dispatch])
+  }, [createTagState, onCreateTag, expandedBranches, dispatch, t])
 
   // Submit rename
   const submitRename = useCallback(() => {
@@ -619,22 +623,22 @@ const BranchList = ({
           <button
             onClick={() => setCreateBranchState({ show: true, branchName: '' })}
             className={styles.headerCreateBtn}
-            title="Create new branch"
+            title={t('branchList.createTip')}
           >
             <Plus size={13} />
-            <span>Create Branch</span>
+            <span>{t('branchList.createBranch')}</span>
           </button>
           <button
             onClick={handleFastForwardAll}
             className={styles.headerFetchBtn}
-            title="Fast-forward all local tracking branches to their upstream remote counterparts"
+            title={t('branchList.fastForwardTip')}
           >
             <RefreshCw size={12} />
-            <span>Fast-Forward All</span>
+            <span>{t('branchList.fastForwardAll')}</span>
           </button>
           <div className={styles.headerPrefixSection}>
             <Tag size={12} className={styles.prefixIcon} />
-            <span className={styles.prefixHeaderLabel}>Prefix</span>
+            <span className={styles.prefixHeaderLabel}>{t('branchList.prefix')}</span>
             {selectedPrefixes.length > 0 ? (
               <div className={styles.prefixChips}>
                 {selectedPrefixes.map((p) => (
@@ -644,7 +648,7 @@ const BranchList = ({
                 ))}
               </div>
             ) : (
-              <span className={styles.placeholder}>None selected</span>
+              <span className={styles.placeholder}>{t('branchList.noneSelected')}</span>
             )}
           </div>
         </div>
@@ -655,13 +659,13 @@ const BranchList = ({
         <SearchInput
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search branches..."
+          placeholder={t('branchList.searchBranches')}
           customStyle={{ flex: 1 }}
         />
         <SearchInput
           value={tagSearchTerm}
           onChange={(e) => setTagSearchTerm(e.target.value)}
-          placeholder="Search tags..."
+          placeholder={t('branchList.searchTags')}
           customStyle={{ flex: 1 }}
         />
       </div>
@@ -672,8 +676,12 @@ const BranchList = ({
           <AlertTriangle size={14} className={styles.divergentWarningIcon} />
           <div className={styles.divergentWarningBody}>
             <div className={styles.divergentWarningTitle}>
-              {divergentTags.length} divergent tag
-              {divergentTags.length === 1 ? '' : 's'} blocking fetch
+              {t(
+                divergentTags.length === 1 ? 'branchList.divergentOne' : 'branchList.divergentMany',
+                {
+                  n: divergentTags.length
+                }
+              )}
             </div>
             <div className={styles.divergentWarningTags}>
               {divergentTags.slice(0, 5).map((tag) => (
@@ -695,7 +703,7 @@ const BranchList = ({
               ))}
               {divergentTags.length > 5 && (
                 <span className={styles.divergentWarningMore}>
-                  +{divergentTags.length - 5} more
+                  {t('branchList.more', { n: divergentTags.length - 5 })}
                 </span>
               )}
             </div>
@@ -708,18 +716,20 @@ const BranchList = ({
                     <span
                       className={styles.divergentHashTagName}
                       onClick={() => setTagSearchTerm(d.name)}
-                      title="Search this tag"
+                      title={t('branchList.searchThisTag')}
                     >
                       {d.name}
                     </span>
                     <span className={styles.divergentHashCell}>
-                      <span className={styles.divergentHashLabel}>local</span>
+                      <span className={styles.divergentHashLabel}>{t('branchList.hashLocal')}</span>
                       <code className={styles.divergentHash}>
                         {d.localHash ? d.localHash.slice(0, 8) : '—'}
                       </code>
                     </span>
                     <span className={styles.divergentHashCell}>
-                      <span className={styles.divergentHashLabel}>remote</span>
+                      <span className={styles.divergentHashLabel}>
+                        {t('branchList.hashRemote')}
+                      </span>
                       <code className={styles.divergentHash}>
                         {d.remoteHash ? d.remoteHash.slice(0, 8) : '—'}
                       </code>
@@ -735,12 +745,14 @@ const BranchList = ({
       {loadingCommits && tagSearchTerm && (
         <div className={styles.loadingHint}>
           <RefreshCw size={12} className={styles.spinning} />
-          <span>Loading commits...</span>
+          <span>{t('branchList.loadingCommits')}</span>
         </div>
       )}
       {tagSearchTerm && matchingTags.length > 0 && (
         <div className={styles.matchingTagsSection}>
-          <div className={styles.matchingTagsHeader}>Matching tags ({matchingTags.length})</div>
+          <div className={styles.matchingTagsHeader}>
+            {t('branchList.matchingTags', { n: matchingTags.length })}
+          </div>
           <div className={styles.matchingTagsList}>
             {matchingTags.map((tag) => (
               <TagBadge
@@ -768,7 +780,7 @@ const BranchList = ({
           {loading && !branches.length ? (
             <div className={styles.loading}>
               <RefreshCw size={24} className={styles.spinning} />
-              <p>Fetching branches...</p>
+              <p>{t('branchList.fetching')}</p>
             </div>
           ) : (
             <div className={styles.scrollArea} ref={scrollAreaRef}>
@@ -792,7 +804,7 @@ const BranchList = ({
                     className={`${styles.chevronIcon} ${effectiveLocalCollapsed ? styles.collapsed : ''}`}
                     size={14}
                   />
-                  <span>LOCAL</span>
+                  <span>{t('branchList.local')}</span>
                   <span className={styles.groupCount}>{sortedLocalBranches.length}</span>
                   <div
                     onClick={(e) => e.stopPropagation()}
@@ -860,15 +872,18 @@ const BranchList = ({
                                 <GitBranch size={13} className={styles.itemIcon} />
                                 <span className={styles.branchNameText}>{entry.node.name}</span>
                                 {isDetached && (
-                                  <span className={styles.detachedBadge} title="Detached HEAD">
-                                    Detached
+                                  <span
+                                    className={styles.detachedBadge}
+                                    title={t('branchList.detachedTip')}
+                                  >
+                                    {t('branchList.detached')}
                                   </span>
                                 )}
                                 {worktreePath && !isActive && (
                                   <button
                                     type="button"
                                     className={styles.worktreeBadge}
-                                    title={`Open this branch's worktree:\n${worktreePath}`}
+                                    title={t('worktree.badgeTip', { path: worktreePath })}
                                     onClick={(e) => {
                                       e.stopPropagation()
                                       dispatch(openRepository(worktreePath)).then(() =>
@@ -877,7 +892,7 @@ const BranchList = ({
                                     }}
                                   >
                                     <Link2 size={11} />
-                                    <span>worktree</span>
+                                    <span>{t('worktree.badge')}</span>
                                   </button>
                                 )}
                                 {isActive && (
@@ -885,13 +900,19 @@ const BranchList = ({
                                 )}
                                 <div className={styles.syncStatus}>
                                   {ahead > 0 && (
-                                    <span className={styles.ahead} title={`${ahead} ahead`}>
+                                    <span
+                                      className={styles.ahead}
+                                      title={t('branchList.ahead', { n: ahead })}
+                                    >
                                       <ArrowUp size={9} />
                                       {ahead}
                                     </span>
                                   )}
                                   {behind > 0 && (
-                                    <span className={styles.behind} title={`${behind} behind`}>
+                                    <span
+                                      className={styles.behind}
+                                      title={t('branchList.behind', { n: behind })}
+                                    >
                                       <ArrowDown size={9} />
                                       {behind}
                                     </span>
@@ -972,7 +993,7 @@ const BranchList = ({
                                           padding: '8px'
                                         }}
                                       >
-                                        No commits with tag &quot;{tagSearchTerm}&quot;
+                                        {t('branchList.noCommitsWithTag', { tag: tagSearchTerm })}
                                       </p>
                                     </div>
                                   ) : null}
@@ -983,7 +1004,7 @@ const BranchList = ({
                       })
                     ) : (
                       <div className={styles.loading} style={{ height: 'auto', padding: '20px' }}>
-                        <p style={{ fontSize: '12px' }}>No matching local branches</p>
+                        <p style={{ fontSize: '12px' }}>{t('branchList.noLocal')}</p>
                       </div>
                     )}
                   </div>
@@ -1008,7 +1029,7 @@ const BranchList = ({
                       className={`${styles.chevronIcon} ${effectiveRemoteCollapsed ? styles.collapsed : ''}`}
                       size={14}
                     />
-                    <span>REMOTE</span>
+                    <span>{t('branchList.remote')}</span>
                     <span className={styles.groupCount}>{sortedRemoteBranches.length}</span>
                   </div>
                   {!effectiveRemoteCollapsed && (
@@ -1124,7 +1145,7 @@ const BranchList = ({
                         })()
                       ) : (
                         <div className={styles.loading} style={{ height: 'auto', padding: '20px' }}>
-                          <p style={{ fontSize: '12px' }}>No matching remote branches</p>
+                          <p style={{ fontSize: '12px' }}>{t('branchList.noRemote')}</p>
                         </div>
                       )}
                     </div>
@@ -1146,7 +1167,7 @@ const BranchList = ({
       {dirtyWarning && (
         <div className={styles.modalOverlay} onClick={() => setDirtyWarning(false)}>
           <div className={styles.macModal} onClick={(e) => e.stopPropagation()}>
-            <h3>Uncommitted changes</h3>
+            <h3>{t('branchList.dirtyTitle')}</h3>
             <div className={styles.modalBody}>
               <p
                 style={{
@@ -1156,12 +1177,19 @@ const BranchList = ({
                   color: 'rgba(255,255,255,0.85)'
                 }}
               >
-                You have <strong>{fileStatus.length}</strong> uncommitted file
-                {fileStatus.length === 1 ? '' : 's'}.
+                {renderBold(
+                  t(
+                    fileStatus.length === 1
+                      ? 'branchList.dirtyFilesOne'
+                      : 'branchList.dirtyFilesMany',
+                    {
+                      n: fileStatus.length
+                    }
+                  )
+                )}
               </p>
               <p style={{ margin: '8px 0 0', fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
-                Please <strong>commit</strong> or <strong>stash</strong> your changes before
-                fast-forwarding — otherwise git may refuse to move the current branch.
+                {renderBold(t('branchList.dirtyHint'))}
               </p>
             </div>
             <div className={styles.modalFooter}>
@@ -1170,7 +1198,7 @@ const BranchList = ({
                 className={styles.modalConfirm}
                 autoFocus
               >
-                OK
+                {t('branchList.ok')}
               </button>
             </div>
           </div>
