@@ -461,3 +461,66 @@
   background: rgba(255, 159, 10, 0.25);
   color: #ffb340;
 }
+
+/* "Create local repository" modal */
+.destinationFieldFull {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+.destinationFieldFull:focus-within { border-color: #007aff; }
+.cloneModal .destinationFieldFull .destinationInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+}
+.cloneModal label.checkRow { flex-direction: row; align-items: center; gap: 8px; cursor: pointer; }
+.cloneModal label.checkRow input { width: auto; padding: 0; margin: 0; }
+.authorHint code { color: rgba(255, 255, 255, 0.8); word-break: break-all; }
+.localNotice { margin: 0 0 8px; padding: 8px 10px; border-radius: 7px; font-size: 12px; line-height: 1.5; color: #ffd34d; background: rgba(255, 211, 77, 0.1); border: 1px solid rgba(255, 211, 77, 0.25); }
+
+.emptyStateBtn + .emptyStateBtn { margin-top: 8px; }
+
+/* Right-click menu + inline rename on a project row */
+.projectMenu {
+  min-width: 190px;
+  padding: 4px;
+  background-color: #21232e;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+}
+.projectMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.projectMenuItem:hover {
+  background-color: rgba(90, 160, 255, 0.18);
+  color: #fff;
+}
+.renameInput {
+  min-width: 120px;
+  max-width: 260px;
+  padding: 1px 6px;
+  font: inherit;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid #007aff;
+  border-radius: 4px;
+  outline: none;
+}

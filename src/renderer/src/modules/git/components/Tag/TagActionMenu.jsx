@@ -5,6 +5,8 @@ import {
   copyToClipboard
 } from '../BranchList/menuShared'
 import branchStyles from '../BranchList/BranchList.module.css'
+import { useSelector } from 'react-redux'
+import { selectHasRemote } from '../../store/git/gitSlice'
 import { useT } from '@renderer/shared/i18n'
 
 /**
@@ -29,6 +31,8 @@ export const TagActionMenu = ({
   const t = useT()
   const menuRef = useRef(null)
   const [isPushing, setIsPushing] = useState(false)
+  // Purely local repo: nothing to push to or delete from.
+  const hasRemote = useSelector(selectHasRemote)
   useClickOutsideMenu({ show, primaryRef: menuRef, onClose })
 
   if (!show) return null
@@ -43,7 +47,7 @@ export const TagActionMenu = ({
     { mode: 'both', label: 'tag.deleteBoth' }
   ]
   const visibleDelete =
-    isLocalOnly || isDivergent
+    !hasRemote || isLocalOnly || isDivergent
       ? deleteOptions.filter((o) => o.mode === 'local')
       : isRemoteOnly
         ? deleteOptions.filter((o) => o.mode === 'remote')
@@ -63,7 +67,7 @@ export const TagActionMenu = ({
           <GitBranch size={14} />
           <span>{t('tag.checkout')}</span>
         </button>
-        {isLocalOnly && (
+        {hasRemote && isLocalOnly && (
           <button
             className={branchStyles.contextMenuItem}
             onClick={async (e) => {

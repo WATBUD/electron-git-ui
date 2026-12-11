@@ -6,6 +6,8 @@ import { TagBadge } from '../Tag'
 import tagStyles from '../Tag/Tag.module.css'
 import { commitIndentStyle } from './branchTree'
 import styles from './BranchList.module.css'
+import { useSelector } from 'react-redux'
+import { selectHasRemote } from '../../store/git/gitSlice'
 import { useT } from '@renderer/shared/i18n'
 
 // Dot border colour on a commit row (one colour only, first match wins):
@@ -20,11 +22,12 @@ const commitDotClass = (commit, branch) => {
 }
 
 // Tooltip explaining what the dot on a commit row means.
-const commitDotTitle = (commit, branch, t) => {
+const commitDotTitle = (commit, branch, t, hasRemote = true) => {
   if (commit.unpushed) return t('commitDot.unpushed')
-  if (commit.isHead) return t('commitDot.head')
+  // Without any remote nothing is "pushed" — drop that wording from the tooltips.
+  if (commit.isHead) return t(hasRemote ? 'commitDot.head' : 'commitDot.headLocal')
   if (commit.branches?.local?.includes(branch)) {
-    return t('commitDot.localTip', { branch })
+    return t(hasRemote ? 'commitDot.localTip' : 'commitDot.localTipLocal', { branch })
   }
   if (commit.isUpstreamTip) return t('commitDot.upstreamTip')
   if (commit.unpulled) return t('commitDot.unpulled')
@@ -57,6 +60,7 @@ const CommitRowImpl = ({
   onTipHide
 }) => {
   const t = useT()
+  const hasRemote = useSelector(selectHasRemote)
   const handleClick = useCallback(() => {
     onTipHide()
     onView(commit)
@@ -71,8 +75,8 @@ const CommitRowImpl = ({
   )
 
   const handleMouseEnter = useCallback(
-    (e) => onTipShow(e, commitDotTitle(commit, branch, t)),
-    [onTipShow, commit, branch, t]
+    (e) => onTipShow(e, commitDotTitle(commit, branch, t, hasRemote)),
+    [onTipShow, commit, branch, t, hasRemote]
   )
 
   const info = commit.branches
@@ -127,7 +131,12 @@ const CommitRowImpl = ({
                 <span
                   key={(b.isRemote ? 'r:' : 'l:') + b.name}
                   className={`${styles.commitBranchBadge} ${b.isRemote ? styles.commitBranchRemote : styles.commitBranchLocal} ${b.isCurrent ? styles.commitBranchCurrent : ''}`}
-                  title={`${b.isCurrent ? 'Currently expanded — ' : ''}Tip of ${b.isRemote ? 'remote' : 'local'} branch: ${b.name}`}
+                  title={(() => {
+                    const text = t(b.isRemote ? 'branchTip.remote' : 'branchTip.local', {
+                      name: b.name
+                    })
+                    return b.isCurrent ? t('branchTip.expanded', { text }) : text
+                  })()}
                 >
                   <GitBranch size={10} />
                   {b.name}

@@ -34,7 +34,11 @@ export const WorktreeSwitcher = ({ onSwitched }) => {
   const handleSwitch = useCallback(
     (path) => {
       if (!path || path === repoPath) return
-      dispatch(openRepository(path)).then(() => onSwitched?.())
+      // Refresh only once the switch actually happened: the refresh thunks clear
+      // state.error as they start, which would swallow a failed open's message.
+      dispatch(openRepository(path)).then((result) => {
+        if (openRepository.fulfilled.match(result)) onSwitched?.()
+      })
     },
     [dispatch, repoPath, onSwitched]
   )
@@ -52,21 +56,30 @@ export const WorktreeSwitcher = ({ onSwitched }) => {
         {worktrees.map((wt) => {
           const isCurrent = wt.isCurrent || wt.path === repoPath
           const label = wt.branch || (wt.isDetached ? baseName(wt.path) : baseName(wt.path))
+          // Folder was deleted/moved — switching would fail, so it stays disabled.
+          const isMissing = !!wt.isMissing && !isCurrent
           return (
             <button
               key={wt.path}
               type="button"
-              className={`${styles.worktreeChip} ${isCurrent ? styles.current : ''}`}
-              disabled={isCurrent}
-              onClick={() => handleSwitch(wt.path)}
-              title={`${wt.path}${wt.isMain ? `  ${t('worktree.mainSuffix')}` : ''}${
-                wt.isDetached ? `  ${t('worktree.detachedSuffix')}` : ''
+              className={`${styles.worktreeChip} ${isCurrent ? styles.current : ''} ${
+                isMissing ? styles.missing : ''
               }`}
+              disabled={isCurrent || isMissing}
+              onClick={() => handleSwitch(wt.path)}
+              title={
+                isMissing
+                  ? t('worktree.missingTip', { path: wt.path })
+                  : `${wt.path}${wt.isMain ? `  ${t('worktree.mainSuffix')}` : ''}${
+                      wt.isDetached ? `  ${t('worktree.detachedSuffix')}` : ''
+                    }`
+              }
             >
               {isCurrent && <Check size={11} className={styles.chipCheck} />}
               <span className={styles.chipLabel}>{label}</span>
               {wt.isMain && <span className={styles.chipTag}>{t('worktree.main')}</span>}
               {wt.isDetached && <span className={styles.chipTag}>{t('worktree.detached')}</span>}
+              {isMissing && <span className={styles.chipTag}>{t('worktree.missing')}</span>}
             </button>
           )
         })}

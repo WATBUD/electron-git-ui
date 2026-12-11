@@ -19,6 +19,7 @@ import {
   checkMergeInProgress,
   deleteBranch,
   loadBranches,
+  loadRemotes,
   listWorktrees,
   createBranch,
   mergeBranch,
@@ -144,7 +145,17 @@ export const MainPageGit = () => {
       dispatch(loadFileStatus())
       dispatch(checkMergeInProgress())
       dispatch(loadTags())
+      dispatch(loadRemotes())
     }
+  }, [repoPath, dispatch])
+
+  // A remote can be added/removed outside the app (terminal, another tool):
+  // re-check when the window regains focus so Fetch/Pull/Push gating stays right.
+  useEffect(() => {
+    if (!repoPath) return
+    const onFocus = () => dispatch(loadRemotes())
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
   }, [repoPath, dispatch])
 
   useEffect(() => {
@@ -164,7 +175,10 @@ export const MainPageGit = () => {
         if (projects[index]) {
           e.preventDefault()
           if (projects[index] !== repoPath) {
-            dispatch(openRepository(projects[index])).then(() => refreshTab(activeTab))
+            dispatch(openRepository(projects[index])).then((result) => {
+              // Skip the refresh on failure — it would clear the open error.
+              if (openRepository.fulfilled.match(result)) refreshTab(activeTab)
+            })
           } else {
             refreshTab(activeTab)
           }

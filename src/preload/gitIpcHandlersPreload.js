@@ -10,6 +10,11 @@ contextBridge.exposeInMainWorld('git', {
   cloneRepository: (remoteUrl, parentPath) =>
     ipcRenderer.invoke('git:cloneRepository', remoteUrl, parentPath),
   selectCloneDirectory: () => ipcRenderer.invoke('git:selectCloneDirectory'),
+  selectDirectory: (title) => ipcRenderer.invoke('git:selectDirectory', title),
+  initRepository: (options) => ipcRenderer.invoke('git:initRepository', options),
+  getRemotes: () => ipcRenderer.invoke('git:getRemotes'),
+  restartApp: () => ipcRenderer.invoke('app:restart'),
+  addRemote: (options) => ipcRenderer.invoke('git:addRemote', options),
   listRemoteRepositories: (account, cloneParent) =>
     ipcRenderer.invoke('git:listRemoteRepositories', account, cloneParent),
   createRemoteRepository: (options) => ipcRenderer.invoke('git:createRemoteRepository', options),

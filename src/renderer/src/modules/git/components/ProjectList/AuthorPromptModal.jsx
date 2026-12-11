@@ -8,6 +8,7 @@ import { fetchUserConfig } from '../../store/git'
 import { AuthorPicker } from '../Author/AuthorPicker'
 import { rememberAuthor } from '../../../../shared/utils/authorHistory'
 import styles from './ProjectList.module.css'
+import { projectDisplayName } from '../../../../shared/utils/projectName'
 import { useT } from '@renderer/shared/i18n'
 
 const SCOPE_LABEL_KEY = {
@@ -34,7 +35,8 @@ export const AuthorPromptModal = ({ repoPath, onClose }) => {
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState('')
 
-  const projectName = repoPath.split(/[/\\]/).pop() || repoPath
+  const projectNames = useSelector((state) => state.git.projectNames)
+  const projectName = projectDisplayName(repoPath, projectNames)
 
   React.useEffect(() => {
     let cancelled = false

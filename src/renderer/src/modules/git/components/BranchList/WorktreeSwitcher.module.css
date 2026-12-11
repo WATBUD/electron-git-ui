@@ -60,6 +60,13 @@
   cursor: default;
 }
 
+/* Worktree folder no longer exists on disk — can't be opened. */
+.worktreeChip.missing {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
 .chipCheck {
   flex-shrink: 0;
 }

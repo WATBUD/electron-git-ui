@@ -8,6 +8,7 @@ import {
   checkMergeInProgress,
   loadTags,
   loadRemoteTagInfo,
+  loadRemotes,
   deleteTag,
   createTag,
   abortMerge,
@@ -52,7 +53,9 @@ const STORAGE_KEYS = {
   SELECTED_PREFIXES: 'git_selected_prefixes',
   PREFIX_SETS: 'git_prefix_sets',
   ACTIVE_PREFIX_SET: 'git_active_prefix_set',
-  PROJECTS: 'git_projects'
+  PROJECTS: 'git_projects',
+  // { [path]: custom display name } — only paths whose name differs from the folder name
+  PROJECT_NAMES: 'git_project_names'
 }
 
 const loadFromStorage = (key, defaultValue) => {
@@ -129,6 +132,9 @@ const initialState = {
   error: null,
   branches: [],
   remoteBranches: [],
+  // Configured remote names; null until first loaded (treated as "has remote").
+  remotes: null,
+  projectNames: loadFromStorage(STORAGE_KEYS.PROJECT_NAMES, {}),
   worktrees: [],
   currentBranch: '',
   fileStatus: [],
@@ -250,6 +256,19 @@ const gitSlice = createSlice({
     removeProject: (state, action) => {
       state.projects = state.projects.filter((p) => p !== action.payload)
       saveToStorage(STORAGE_KEYS.PROJECTS, state.projects)
+      if (state.projectNames[action.payload]) {
+        delete state.projectNames[action.payload]
+        saveToStorage(STORAGE_KEYS.PROJECT_NAMES, state.projectNames)
+      }
+    },
+    // Custom display name for a project ('' resets it to the folder name).
+    setProjectName: (state, action) => {
+      const { path, name } = action.payload || {}
+      if (!path) return
+      const trimmed = (name || '').trim()
+      if (trimmed) state.projectNames[path] = trimmed
+      else delete state.projectNames[path]
+      saveToStorage(STORAGE_KEYS.PROJECT_NAMES, state.projectNames)
     },
     // Point an existing project at a new folder, keeping its position in the list.
     // If the new path is already listed, the old entry is simply dropped.
@@ -262,6 +281,12 @@ const gitSlice = createSlice({
         state.projects = state.projects.map((p) => (p === oldPath ? newPath : p))
       }
       saveToStorage(STORAGE_KEYS.PROJECTS, state.projects)
+      // The custom name follows the project to its new folder.
+      if (state.projectNames[oldPath]) {
+        if (!state.projectNames[newPath]) state.projectNames[newPath] = state.projectNames[oldPath]
+        delete state.projectNames[oldPath]
+        saveToStorage(STORAGE_KEYS.PROJECT_NAMES, state.projectNames)
+      }
     },
     reorderProjects: (state, action) => {
       state.projects = action.payload
@@ -350,6 +375,9 @@ const gitSlice = createSlice({
         state.error = action.payload
       })
       // Background remote tag info — does NOT touch loadingMessage / error.
+      .addCase(loadRemotes.fulfilled, (state, action) => {
+        state.remotes = action.payload
+      })
       .addCase(loadRemoteTagInfo.fulfilled, (state, action) => {
         const data = action.payload?.data
         if (!data) return
@@ -781,10 +809,14 @@ export const {
   addProject,
   removeProject,
   relocateProject,
+  setProjectName,
   reorderProjects,
   setSelectedFileDiff,
   showResultDialog,
   closeResultDialog
 } = gitSlice.actions
+
+// false only once git confirmed the repo has no remote at all (a purely local repo).
+export const selectHasRemote = (state) => state.git.remotes === null || state.git.remotes.length > 0
 
 export default gitSlice.reducer

@@ -26,7 +26,7 @@ import {
   openRepository,
   updateBranchFromRemote
 } from '../../store/git/gitThunks'
-import { setLoadingOverride, clearLoadingOverride } from '../../store/git/gitSlice'
+import { setLoadingOverride, clearLoadingOverride, selectHasRemote } from '../../store/git/gitSlice'
 import {
   BRANCH_COMMITS_LIMIT,
   ROW_H,
@@ -215,6 +215,7 @@ const BranchList = ({
   const [dirtyWarning, setDirtyWarning] = useState(false)
   const dispatch = useDispatch()
   const fileStatus = useSelector((s) => s.git.fileStatus || [])
+  const hasRemote = useSelector(selectHasRemote)
   const hasUncommittedChanges = fileStatus.length > 0
   const { options: commitDisplay, toggle: toggleCommitDisplay } = useCommitDisplayOptions()
 
@@ -631,7 +632,8 @@ const BranchList = ({
           <button
             onClick={handleFastForwardAll}
             className={styles.headerFetchBtn}
-            title={t('branchList.fastForwardTip')}
+            disabled={!hasRemote}
+            title={hasRemote ? t('branchList.fastForwardTip') : t('branchList.fastForwardNoRemote')}
           >
             <RefreshCw size={12} />
             <span>{t('branchList.fastForwardAll')}</span>
@@ -814,6 +816,7 @@ const BranchList = ({
                     <CommitTagLegend
                       commitDisplay={commitDisplay}
                       toggleCommitDisplay={toggleCommitDisplay}
+                      showRemote={hasRemote}
                       style={{ paddingBottom: 0, gap: '10px' }}
                     />
                   </div>
@@ -849,7 +852,8 @@ const BranchList = ({
                           behind = 0,
                           isDetached = false,
                           isCurrent = false,
-                          worktreePath = null
+                          worktreePath = null,
+                          worktreeMissing = false
                         } = (typeof branchObj === 'object' ? branchObj : {}) || {}
                         const isActive = isCurrent || branch === currentBranch
                         const isExpanded =
@@ -882,13 +886,23 @@ const BranchList = ({
                                 {worktreePath && !isActive && (
                                   <button
                                     type="button"
-                                    className={styles.worktreeBadge}
-                                    title={t('worktree.badgeTip', { path: worktreePath })}
+                                    className={`${styles.worktreeBadge} ${
+                                      worktreeMissing ? styles.worktreeBadgeMissing : ''
+                                    }`}
+                                    disabled={worktreeMissing}
+                                    title={t(
+                                      worktreeMissing ? 'worktree.missingTip' : 'worktree.badgeTip',
+                                      { path: worktreePath }
+                                    )}
                                     onClick={(e) => {
                                       e.stopPropagation()
-                                      dispatch(openRepository(worktreePath)).then(() =>
-                                        onSwitchWorktree?.()
-                                      )
+                                      if (worktreeMissing) return
+                                      dispatch(openRepository(worktreePath)).then((result) => {
+                                        // Only refresh on success — refreshing clears a failed open's error.
+                                        if (openRepository.fulfilled.match(result)) {
+                                          onSwitchWorktree?.()
+                                        }
+                                      })
                                     }}
                                   >
                                     <Link2 size={11} />

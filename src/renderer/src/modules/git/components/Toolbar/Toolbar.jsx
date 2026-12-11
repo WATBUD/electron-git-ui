@@ -3,8 +3,10 @@ import { useState, useEffect, useRef } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { ModalPortal } from '../../../../shared/components/ModalPortal'
 import { CopyButton } from '../../../../shared/components/CopyButton'
-import { fetchUserConfig, setUserConfig } from '../../store/git'
+import { fetchUserConfig, setUserConfig, loadRemotes, selectHasRemote } from '../../store/git'
 import { CommitDialog } from '../Commit'
+import { AddRemoteModal } from './AddRemoteModal'
+import { projectDisplayName } from '../../../../shared/utils/projectName'
 import { AuthorPicker } from '../Author/AuthorPicker'
 import { rememberAuthor } from '../../../../shared/utils/authorHistory'
 import styles from './Toolbar.module.css'
@@ -21,7 +23,8 @@ import {
   GitMerge,
   GitBranch,
   FastForward,
-  Check
+  Check,
+  Link2
 } from 'lucide-react'
 import { useT } from '@renderer/shared/i18n'
 
@@ -91,12 +94,17 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
 
   // Get Redux state
   const repoPath = useSelector((state) => state.git.repoPath)
+  const projectNames = useSelector((state) => state.git.projectNames)
   const currentBranch = useSelector((state) => state.git.currentBranch)
   const userConfig = useSelector((state) => state.git.userConfig)
 
   useEffect(() => {
     if (repoPath) dispatch(fetchUserConfig())
   }, [repoPath, dispatch])
+
+  // A purely local repo has no remote: Fetch / Pull / Push are disabled for it.
+  const hasRemote = useSelector(selectHasRemote)
+  const [showAddRemote, setShowAddRemote] = useState(false)
 
   useEffect(() => {
     const handleOpenCommit = (e) => {
@@ -185,7 +193,7 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
   }
 
   const getProjectName = (path) => {
-    return path ? path.split(/[/\\]/).pop() : t('toolbarMsg.noRepository')
+    return path ? projectDisplayName(path, projectNames) : t('toolbarMsg.noRepository')
   }
 
   const handleFetch = () => {
@@ -201,7 +209,7 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
   const handleCommit = async () => {
     if (!commitMessage.trim()) return
     const message = commitMessage
-    const shouldPush = commitAndPush
+    const shouldPush = commitAndPush && hasRemote
     try {
       // Do not continue to push when commit was rejected. Keeping the dialog
       // open also preserves the AI message so the user can fix the real error.
@@ -232,8 +240,12 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
             <button
               onClick={() => handlePull(pullStrategy)}
               className={styles.toolbarBtn}
-              disabled={loading}
-              title={t('toolbarMsg.pullTip', { strategy: t(activeStrategy.labelKey) })}
+              disabled={loading || !hasRemote}
+              title={
+                hasRemote
+                  ? t('toolbarMsg.pullTip', { strategy: t(activeStrategy.labelKey) })
+                  : t('toolbar.noRemoteTip')
+              }
             >
               <span className={styles.toolbarIcon}>
                 <Download size={14} />
@@ -298,8 +310,8 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
           <button
             onClick={() => setShowPushDialog(true)}
             className={styles.toolbarBtn}
-            disabled={loading}
-            title={t('toolbarMsg.pushTip')}
+            disabled={loading || !hasRemote}
+            title={hasRemote ? t('toolbarMsg.pushTip') : t('toolbar.noRemoteTip')}
           >
             <span className={styles.toolbarIcon}>
               <Upload size={14} />
@@ -309,14 +321,27 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
           <button
             onClick={() => setShowFetchDialog(true)}
             className={styles.toolbarBtn}
-            disabled={loading}
-            title={t('toolbarMsg.fetchTip')}
+            disabled={loading || !hasRemote}
+            title={hasRemote ? t('toolbarMsg.fetchTip') : t('toolbar.noRemoteTip')}
           >
             <span className={styles.toolbarIcon}>
               <RefreshCw size={14} />
             </span>
             <span className={styles.toolbarText}>{t('toolbarMsg.fetch')}</span>
           </button>
+          {!hasRemote && (
+            <button
+              onClick={() => setShowAddRemote(true)}
+              className={styles.toolbarBtn}
+              disabled={loading}
+              title={t('toolbar.addRemoteTip')}
+            >
+              <span className={styles.toolbarIcon}>
+                <Link2 size={14} />
+              </span>
+              <span className={styles.toolbarText}>{t('toolbar.addRemote')}</span>
+            </button>
+          )}
           <button
             onClick={() => setShowCommitDialog(true)}
             className={styles.toolbarBtn}
@@ -439,6 +464,13 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
         </div>
       </div>
 
+      {showAddRemote && (
+        <AddRemoteModal
+          onClose={() => setShowAddRemote(false)}
+          onAdded={() => dispatch(loadRemotes())}
+        />
+      )}
+
       {showFetchDialog && (
         <ModalPortal>
           <div className={styles.dialogOverlay} onClick={() => setShowFetchDialog(false)}>
@@ -533,8 +565,9 @@ export const Toolbar = ({ onPull, onFetch, onPush, onCommit, onStash, loading })
         loading={loading}
         commitMessage={commitMessage}
         setCommitMessage={setCommitMessage}
-        commitAndPush={commitAndPush}
+        commitAndPush={commitAndPush && hasRemote}
         setCommitAndPush={setCommitAndPush}
+        pushDisabled={!hasRemote}
       />
 
       {showStashDialog && (

@@ -12,7 +12,9 @@ export const CommitDialog = ({
   commitMessage,
   setCommitMessage,
   commitAndPush,
-  setCommitAndPush
+  setCommitAndPush,
+  // true for a repo without any remote — "Commit & Push" is not possible
+  pushDisabled = false
 }) => {
   const t = useT()
   const textareaRef = useRef(null)
@@ -43,7 +45,11 @@ export const CommitDialog = ({
               placeholder={t('commitDialog.placeholder')}
               className={styles.commitMessageInput}
             />
-            <label className={styles.checkboxLabel}>
+            <label
+              className={styles.checkboxLabel}
+              style={pushDisabled ? { opacity: 0.45 } : undefined}
+              title={pushDisabled ? t('toolbar.noRemoteTip') : undefined}
+            >
               <span>{t('commitDialog.pushAfter')}</span>
               <div style={{ position: 'relative' }}>
                 <input
@@ -57,6 +63,7 @@ export const CommitDialog = ({
                     zIndex: 1
                   }}
                   checked={commitAndPush}
+                  disabled={pushDisabled}
                   onChange={(e) => setCommitAndPush(e.target.checked)}
                 />
                 <div className={styles.toggleSwitch}></div>

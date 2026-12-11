@@ -719,6 +719,10 @@ export const openRepository = createAsyncThunk(
       t('thunk.openRepo'),
       'openRepository'
     )
+    // Open failed (callGit handed back a rejectWithValue, which has no `success`)
+    // — stop here. Chaining on would run more git calls whose own error ("No
+    // repository selected") buries the real reason this one failed.
+    if (!result?.success) return result
     await dispatch(loadCommitHistory())
     await dispatch(fetchCommandHistory())
     return result
@@ -1047,3 +1051,16 @@ export const fastForwardAllBranches = createAsyncThunk(
     }
   }
 )
+
+// Names of the configured remotes ([] = purely local repo). Cheap local call (no
+// network), used to gate every remote-dependent action in the UI.
+export const loadRemotes = createAsyncThunk('git/loadRemotes', async (_, { rejectWithValue }) => {
+  if (!window.git?.getRemotes) return rejectWithValue(t('thunk.apiNotInit'))
+  try {
+    const result = await window.git.getRemotes()
+    if (!result?.success) return rejectWithValue(result?.message)
+    return result.data.remotes
+  } catch (err) {
+    return rejectWithValue(err?.message)
+  }
+})

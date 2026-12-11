@@ -2,6 +2,7 @@ import { app, shell, BrowserWindow, ipcMain, nativeImage } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { setupGitHandlers } from './gitIpcHandlers'
+import { restartApp } from './devRestart'
 
 let mainWindow = null
 let historyWindow = null
@@ -247,6 +248,9 @@ app.whenReady().then(() => {
     if (historyWindow && !historyWindow.isDestroyed()) historyWindow.close()
     return { success: true }
   })
+
+  // "Restart" button in the toolbar — see devRestart.js for how dev vs packaged differ.
+  ipcMain.handle('app:restart', () => restartApp())
 
   setupGitHandlers()
 

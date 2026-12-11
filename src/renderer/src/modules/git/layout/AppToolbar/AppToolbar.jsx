@@ -8,6 +8,7 @@ import {
   loadFileStatus,
   loadBranches,
   loadCommitHistory,
+  setError,
   getCachedDiff,
   clearCachedDiff,
   addPrefix,
@@ -18,7 +19,7 @@ import {
 import { DiffModal } from '../../../../shared/components/DiffModal'
 import { CopyButton } from '../../../../shared/components/CopyButton'
 import styles from './AppToolbar.module.css'
-import { Trash2, Plus, Check, Eye, GitMerge, Type, Clock, Languages } from 'lucide-react'
+import { Trash2, Plus, Check, Eye, GitMerge, Type, Clock, Languages, RotateCw } from 'lucide-react'
 import { CustomTooltip } from '../../../../shared/components/CustomTooltip'
 import { useI18n, LANGUAGES } from '@renderer/shared/i18n'
 
@@ -109,6 +110,41 @@ export const AppToolbar = () => {
   const cachedDiff = useSelector((state) => state.git.cachedDiff)
   const repoPath = useSelector((state) => state.git.repoPath)
   const [showDiffModal, setShowDiffModal] = useState(false)
+  const [restarting, setRestarting] = useState(false)
+
+  // Dev-only button: asks the main process to quit and start the app again (it
+  // works out how it was launched — see src/main/devRestart.js). Failures are
+  // shown instead of silently doing nothing.
+  const handleRestart = async () => {
+    // The running app is older than this button (its preload has no restartApp):
+    // only a manual restart can load the new main/preload code.
+    if (typeof window.git?.restartApp !== 'function') {
+      dispatch(setError(t('toolbar.restartStale')))
+      return
+    }
+    setRestarting(true)
+    try {
+      const result = await window.git.restartApp()
+      if (result && result.success === false) {
+        setRestarting(false)
+        dispatch(
+          setError(
+            result.code === 'unsupported'
+              ? t('toolbar.restartUnsupported')
+              : t('toolbar.restartFailed', { message: result.message || '' })
+          )
+        )
+        return
+      }
+    } catch (error) {
+      console.error('Restart failed:', error)
+      setRestarting(false)
+      dispatch(setError(t('toolbar.restartFailed', { message: error?.message || '' })))
+      return
+    }
+    // The window normally disappears within a second; re-enable if it doesn't.
+    setTimeout(() => setRestarting(false), 8000)
+  }
 
   // Refresh when the repo changes (if needed for other features)
   useEffect(() => {
@@ -307,6 +343,18 @@ export const AppToolbar = () => {
             </option>
           ))}
         </select>
+        {import.meta.env.DEV && (
+          <button
+            type="button"
+            className={styles.restartBtn}
+            onClick={handleRestart}
+            disabled={restarting}
+            title={t('toolbar.restartTip')}
+          >
+            <RotateCw size={13} className={restarting ? styles.restartSpin : ''} />
+            <span>{restarting ? t('toolbar.restarting') : t('toolbar.restart')}</span>
+          </button>
+        )}
       </div>
       <DiffModal show={showDiffModal} diff={cachedDiff} onClose={handleCloseDiff} />
     </div>

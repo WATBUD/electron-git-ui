@@ -2,6 +2,8 @@ import React, { useState } from 'react'
 import { Upload, Copy, Trash2 } from 'lucide-react'
 import { copyToClipboard } from '../BranchList/menuShared'
 import branchStyles from '../BranchList/BranchList.module.css'
+import { useSelector } from 'react-redux'
+import { selectHasRemote } from '../../store/git/gitSlice'
 import { useT } from '@renderer/shared/i18n'
 
 /**
@@ -31,6 +33,8 @@ export const TagSubmenu = ({
 }) => {
   const t = useT()
   const [isPushing, setIsPushing] = useState(false)
+  // Purely local repo: nothing to push to or delete from.
+  const hasRemote = useSelector(selectHasRemote)
   if (!tagName) return null
 
   const isLocalOnly = localOnlyTags.includes(tagName)
@@ -42,7 +46,7 @@ export const TagSubmenu = ({
     { mode: 'both', label: 'tag.deleteBoth' }
   ]
   const visibleDelete =
-    isLocalOnly || isDivergent
+    !hasRemote || isLocalOnly || isDivergent
       ? deleteOptions.filter((o) => o.mode === 'local')
       : isRemoteOnly
         ? deleteOptions.filter((o) => o.mode === 'remote')
@@ -56,7 +60,7 @@ export const TagSubmenu = ({
     >
       <div className={branchStyles.contextMenuHeader}>{tagName}</div>
       <div className={branchStyles.contextMenuContent}>
-        {isLocalOnly && (
+        {hasRemote && isLocalOnly && (
           <button
             className={branchStyles.contextMenuItem}
             onMouseDown={async (e) => {

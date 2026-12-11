@@ -153,6 +153,24 @@ const repoUnavailable = () => {
   }
   return null
 }
+// A linked worktree can't be opened when its folder is gone, or the folder is
+// still there but no longer linked to the repo (its `.git` file was deleted —
+// git calls this "prunable"). Opening either one just fails.
+const isWorktreeStale = (wtPath, { prunable = false, bare = false } = {}) =>
+  prunable || !existsSync(wtPath) || (!bare && !existsSync(join(wtPath, '.git')))
+// Names of the configured remotes ([] for a purely local repo).
+const listRemoteNames = async (cwd = currentRepoPath) => {
+  try {
+    const { stdout } = await execFileAsync('git', ['remote'], { cwd, ...execOptions })
+    return stdout
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
 export function setupGitHandlers() {
   ipcMain.handle('git:exec', async (_, rawCommand) => {
     if (!currentRepoPath) {
@@ -381,18 +399,21 @@ ${fileContent
       currentRepoPath = null
       return fail('Repository folder not found: ' + (path || '(none)'))
     }
+    const previousRepoPath = currentRepoPath
     try {
-      currentRepoPath = path
-      // Verify if it's a git repository
+      // Verify before switching, so a folder that turns out not to be a usable
+      // repo (e.g. a worktree whose gitdir is broken) can't wipe the repo the
+      // user is currently working in.
       const command = 'git rev-parse --is-inside-work-tree'
       commandHistory.push(command)
-      await verifyGitRepository(currentRepoPath)
+      await verifyGitRepository(path)
+      currentRepoPath = path
       return success({
         repoPath: currentRepoPath,
         command: command
       })
     } catch (error) {
-      currentRepoPath = null
+      currentRepoPath = previousRepoPath
       return fail(error.message || tm('err.openRepoFailed'))
     }
   })
@@ -584,6 +605,137 @@ ${fileContent
         return fail(tm('err.gitNotFound'))
       }
       return fail(error.stderr?.trim() || error.message || tm('err.cloneFailed'))
+    }
+  })
+
+  // Attach a remote to a repo (typically a freshly created local one).
+  ipcMain.handle('git:addRemote', async (_, options = {}) => {
+    const repoErr = repoUnavailable()
+    if (repoErr) return fail(repoErr)
+    const name = (options.name || 'origin').trim()
+    const url = options.url?.trim()
+    if (!url || url.startsWith('-')) return fail(tm('err.remoteUrlInvalid'))
+    if (!/^[A-Za-z0-9._-]+$/.test(name) || name.startsWith('-')) {
+      return fail(tm('err.remoteNameInvalid'))
+    }
+    try {
+      const existing = await listRemoteNames()
+      if (existing.includes(name)) return fail(tm('err.remoteExists', { name }))
+      commandHistory.push(`git remote add ${name} ${url}`)
+      await execFileAsync('git', ['remote', 'add', name, url], {
+        cwd: currentRepoPath,
+        ...execOptions
+      })
+      return success({ name, url, remotes: await listRemoteNames() })
+    } catch (error) {
+      return fail(error.stderr?.trim() || error.message)
+    }
+  })
+
+  ipcMain.handle('git:getRemotes', async () => {
+    const repoErr = repoUnavailable()
+    if (repoErr) return fail(repoErr)
+    return success({ remotes: await listRemoteNames() })
+  })
+
+  // Pick any folder (used by "Create local repository" for the parent location).
+  ipcMain.handle('git:selectDirectory', async (_, title) => {
+    const result = await dialog.showOpenDialog({
+      title: typeof title === 'string' && title ? title : tm('err.selectFolderTitle'),
+      properties: ['openDirectory', 'createDirectory']
+    })
+    if (result.canceled || !result.filePaths[0]) return success({ canceled: true })
+    return success({ canceled: false, path: result.filePaths[0] })
+  })
+
+  // Create a brand-new local repository (`git init`) — no remote required.
+  //   parent + name → <parent>/<name>, created if missing. An existing folder
+  //   is initialised in place; one that is already a repo is simply opened.
+  ipcMain.handle('git:initRepository', async (_, options = {}) => {
+    // `path` IS the repository folder — `git init` runs right there, no sub-folder.
+    const destination = options.path?.trim()
+    const branch = (options.branch || '').trim() || 'main'
+    if (!destination || !isAbsolute(destination)) return fail(tm('err.initPathInvalid'))
+    if (!/^[A-Za-z0-9._/-]+$/.test(branch) || branch.startsWith('-') || branch.endsWith('/')) {
+      return fail(tm('err.initBranchInvalid'))
+    }
+    const name = basename(destination.replace(/[\\/]+$/, '')) || destination
+    try {
+      // Typing a not-yet-existing folder is fine — create it.
+      mkdirSync(destination, { recursive: true })
+    } catch (err) {
+      return fail(tm('err.cloneMkdirFailed', { message: err.message }))
+    }
+
+    try {
+      // Already the root of a repo (has its own .git)? Then just open it.
+      const alreadyRepo = existsSync(join(destination, '.git'))
+
+      if (!alreadyRepo) {
+        await execFileAsync('git', ['init'], { cwd: destination, ...execOptions })
+        // `git init -b` needs git >= 2.28; pointing HEAD at the name works everywhere.
+        await execFileAsync('git', ['symbolic-ref', 'HEAD', `refs/heads/${branch}`], {
+          cwd: destination,
+          ...execOptions
+        })
+      }
+
+      let initialCommit = false
+      let commitSkipped = ''
+      if (!alreadyRepo && options.readme) {
+        // Never let git guess an author from the hostname: only commit when an
+        // identity is configured, otherwise leave the repo empty (UI prompts for it).
+        const configured = async (key) => {
+          try {
+            const { stdout } = await execFileAsync('git', ['config', '--get', key], {
+              cwd: destination,
+              ...execOptions
+            })
+            return stdout.trim().length > 0
+          } catch {
+            return false
+          }
+        }
+        if (!(await configured('user.name')) || !(await configured('user.email'))) {
+          commitSkipped = 'author'
+        }
+      }
+      if (!alreadyRepo && options.readme && !commitSkipped) {
+        try {
+          writeFileSync(join(destination, 'README.md'), `# ${name}\n`, { flag: 'wx' })
+        } catch {
+          // README already exists in the folder — commit whatever is there below.
+        }
+        try {
+          // Only README.md: the folder may already hold a project's files.
+          await execFileAsync('git', ['add', '--', 'README.md'], {
+            cwd: destination,
+            ...execOptions
+          })
+          await execFileAsync('git', ['commit', '-m', 'Initial commit'], {
+            cwd: destination,
+            ...execOptions
+          })
+          initialCommit = true
+        } catch (err) {
+          // Usually "Author identity unknown": leave the repo empty and let the UI
+          // ask for the author; the user can make the first commit afterwards.
+          commitSkipped = (err.stderr || err.message || '').toString().trim()
+        }
+      }
+
+      currentRepoPath = destination
+      commandHistory.push('git init')
+      return success({
+        repoPath: destination,
+        projectName: name,
+        reused: alreadyRepo,
+        initialCommit,
+        commitSkipped
+      })
+    } catch (error) {
+      if (error?.code === 'ENOENT') return fail(tm('err.gitNotFound'))
+      return fail(error.stderr?.trim() || error.message || tm('err.initFailed'))
     }
   })
 
@@ -805,6 +957,7 @@ ${fileContent
       // branch occupied by a *different* worktree than the current repo cannot
       // be checked out here — the UI marks these so users know why.
       const worktreeByBranch = {}
+      const prunableWorktrees = new Set()
       try {
         const worktreeCommand = 'git worktree list --porcelain'
         commandHistory.push(worktreeCommand)
@@ -819,6 +972,8 @@ ${fileContent
             const branchRef = line.slice('branch '.length).trim()
             const branchName = branchRef.replace('refs/heads/', '')
             if (branchName && currentWtPath) worktreeByBranch[branchName] = currentWtPath
+          } else if ((line === 'prunable' || line.startsWith('prunable ')) && currentWtPath) {
+            prunableWorktrees.add(currentWtPath)
           }
         })
       } catch (err) {
@@ -891,7 +1046,11 @@ ${fileContent
             ahead,
             behind,
             tags,
-            worktreePath
+            worktreePath,
+            // Folder gone or unlinked from the repo — can't be opened until pruned.
+            worktreeMissing:
+              !!worktreePath &&
+              isWorktreeStale(worktreePath, { prunable: prunableWorktrees.has(worktreePath) })
           }
         })
 
@@ -958,7 +1117,8 @@ ${fileContent
             head: null,
             branch: null,
             isDetached: false,
-            isBare: false
+            isBare: false,
+            isPrunable: false
           }
         } else if (!current) {
           // ignore stray lines
@@ -970,16 +1130,21 @@ ${fileContent
           current.isDetached = true
         } else if (line === 'bare') {
           current.isBare = true
+        } else if (line === 'prunable' || line.startsWith('prunable ')) {
+          current.isPrunable = true
         }
       })
       flush()
 
       // The first entry is always the main worktree. Mark which one the app is
-      // currently pointed at so the UI can highlight / disable it.
+      // currently pointed at so the UI can highlight / disable it. A worktree
+      // whose folder no longer exists can't be switched to — flag it so the UI
+      // disables it instead of failing on click.
       const enriched = worktrees.map((w, i) => ({
         ...w,
         isMain: i === 0,
-        isCurrent: w.path === currentRepoPath
+        isCurrent: w.path === currentRepoPath,
+        isMissing: isWorktreeStale(w.path, { prunable: w.isPrunable, bare: w.isBare })
       }))
 
       return success({ worktrees: enriched })
@@ -994,6 +1159,10 @@ ${fileContent
   ipcMain.handle('git:loadRemoteTagInfo', async () => {
     if (!currentRepoPath) {
       return fail('No repository selected')
+    }
+    // Purely local repo: nothing to compare against, skip the ls-remote.
+    if (!(await listRemoteNames()).length) {
+      return success({ remoteOnlyTags: [], divergentTags: [], divergentTagDetails: [] })
     }
     try {
       // Compare raw REF values (matches `git fetch`'s clobber check).
@@ -1144,6 +1313,7 @@ ${fileContent
     if (!currentRepoPath) {
       return fail('No repository selected')
     }
+    if (!(await listRemoteNames()).length) return fail(tm('err.noRemote'))
     try {
       // 不允許刪除 origin/HEAD
       if (branchName === 'origin/HEAD') {
@@ -1194,6 +1364,7 @@ ${fileContent
     if (!currentRepoPath) {
       return fail('No repository selected')
     }
+    if (!(await listRemoteNames()).length) return fail(tm('err.noRemote'))
     try {
       const command = prune ? 'git fetch --prune' : 'git fetch'
       commandHistory.push(command)
@@ -1262,6 +1433,7 @@ ${fileContent
     //   ff-only → --ff-only   (only fast-forward; abort if diverged)
     const flagByStrategy = { merge: '--no-rebase', rebase: '--rebase', 'ff-only': '--ff-only' }
     const flag = flagByStrategy[strategy] || '--no-rebase'
+    if (!(await listRemoteNames()).length) return fail(tm('err.noRemote'))
     try {
       const command = `git pull ${flag}`
       commandHistory.push(command)
@@ -1294,6 +1466,7 @@ ${fileContent
     if (!currentRepoPath) {
       return fail('No repository selected')
     }
+    if (!(await listRemoteNames()).length) return fail(tm('err.noRemote'))
     try {
       // 先嘗試獲取當前分支名稱
       const { stdout: currentBranch } = await execAsync('git rev-parse --abbrev-ref HEAD', {
@@ -1314,7 +1487,9 @@ ${fileContent
         return success({ output: stdout || stderr })
       } catch (upstreamError) {
         // 如果沒有上游分支，設置上游分支並推送
-        const command = `git push --set-upstream origin ${branchName}${force ? ' -f' : ''}`
+        const remotes = await listRemoteNames()
+        const remote = remotes.includes('origin') ? 'origin' : remotes[0]
+        const command = `git push --set-upstream ${remote} ${branchName}${force ? ' -f' : ''}`
         commandHistory.push(command)
         const { stdout, stderr } = await execAsync(command, { cwd: currentRepoPath })
         return success({ output: stdout || stderr })
@@ -1434,6 +1609,10 @@ ${fileContent
       resolvedMode = 'both'
     }
 
+    if (resolvedMode !== 'local' && !(await listRemoteNames()).length) {
+      return fail(tm('err.noRemote'))
+    }
+
     try {
       const commands = []
 
@@ -1485,6 +1664,7 @@ ${fileContent
     if (!currentRepoPath) {
       return fail('No repository selected')
     }
+    if (!(await listRemoteNames()).length) return fail(tm('err.noRemote'))
     try {
       const command = `git push origin ${tagName}`
       commandHistory.push(command)
@@ -1548,10 +1728,13 @@ ${fileContent
         }
       }
 
+      const hasRemote = (await listRemoteNames()).length > 0
+
       const [{ stdout }, unpushedHashes, unpulledHashes] = await Promise.all([
         execAsync(command, { cwd: currentRepoPath }),
         // Not pushed: ahead of upstream, or (no upstream) not on any remote ref.
-        isLocalBranch
+        // A repo without any remote has nowhere to push to, so nothing is "unpushed".
+        isLocalBranch && hasRemote
           ? markerSet(
               `git rev-list ${quote(branchName)} --not ${upstream ? quote(upstream) : '--remotes'} -n 1000`
             )
@@ -2035,9 +2218,25 @@ ${fileContent
     }
 
     try {
-      // 1️⃣ 取得當前 HEAD
-      const { stdout: headHash } = await execAsync('git rev-parse HEAD', { cwd: currentRepoPath })
-      const head = headHash.trim()
+      // 1️⃣ 取得當前 HEAD — a freshly `git init`ed repo has no commit yet (unborn
+      // branch), so rev-parse fails; report an empty history instead of an error.
+      let head
+      try {
+        const { stdout: headHash } = await execAsync('git rev-parse --verify HEAD', {
+          cwd: currentRepoPath
+        })
+        head = headHash.trim()
+      } catch {
+        const { stdout: unborn } = await execAsync('git symbolic-ref --short HEAD', {
+          cwd: currentRepoPath
+        }).catch(() => ({ stdout: '' }))
+        return success({
+          commits: [],
+          currentHead: '',
+          currentBranch: unborn.trim(),
+          unpushedCount: 0
+        })
+      }
 
       // 2️⃣ 取得當前分支名稱
       const { stdout: currentBranchRaw } = await execAsync('git rev-parse --abbrev-ref HEAD', {

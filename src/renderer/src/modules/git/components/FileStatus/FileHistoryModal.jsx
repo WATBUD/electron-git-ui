@@ -31,7 +31,7 @@ export const FileHistoryModal = ({ file, onClose }) => {
       .then((res) => {
         if (cancelled) return
         if (!res?.success) {
-          setListError(res?.message || 'Failed to load file history')
+          setListError(res?.message || t('fileHistory.loadFailed'))
         } else {
           setCommits(res.data)
           setSelectedHash(res.data[0]?.hash || null)
@@ -40,7 +40,7 @@ export const FileHistoryModal = ({ file, onClose }) => {
       })
       .catch((err) => {
         if (cancelled) return
-        setListError(err?.message || 'Failed to load file history')
+        setListError(err?.message || t('fileHistory.loadFailed'))
         setListLoading(false)
       })
     return () => {
@@ -66,13 +66,13 @@ export const FileHistoryModal = ({ file, onClose }) => {
       .getFileCommitDiff(selected.hash, paths)
       .then((res) => {
         if (cancelled) return
-        if (!res?.success) setDiffError(res?.message || 'Failed to load diff')
+        if (!res?.success) setDiffError(res?.message || t('fileHistory.diffFailed'))
         else setDiff(res.data?.diff || '')
         setDiffLoading(false)
       })
       .catch((err) => {
         if (cancelled) return
-        setDiffError(err?.message || 'Failed to load diff')
+        setDiffError(err?.message || t('fileHistory.diffFailed'))
         setDiffLoading(false)
       })
     return () => {

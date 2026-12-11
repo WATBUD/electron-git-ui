@@ -634,9 +634,16 @@
     border-color 0.12s ease;
 }
 
-.worktreeBadge:hover {
+.worktreeBadge:hover:not(:disabled) {
   background-color: rgba(90, 160, 255, 0.3);
   border-color: rgba(90, 160, 255, 0.6);
+}
+
+/* Worktree folder no longer exists on disk — shown, but can't be opened. */
+.worktreeBadgeMissing {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-style: dashed;
 }
 
 .activeCheck {

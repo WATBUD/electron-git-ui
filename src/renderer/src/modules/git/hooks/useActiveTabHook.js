@@ -3,6 +3,7 @@ import { useDispatch } from 'react-redux'
 import {
   loadFileStatus,
   loadBranches,
+  listWorktrees,
   loadTags,
   checkMergeInProgress,
   loadCommitHistory,
@@ -33,6 +34,9 @@ export const useActiveTabHook = () => {
         case GIT_TABS.BRANCH_VIEW:
           dispatch(checkMergeInProgress())
           dispatch(loadBranches())
+          // Worktrees can change outside the app (e.g. `git worktree prune/add` in a
+          // terminal); without this the switcher bar keeps showing stale entries.
+          dispatch(listWorktrees())
           dispatch(loadTags())
           break
         case GIT_TABS.GRAPH:

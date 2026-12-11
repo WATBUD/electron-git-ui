@@ -1,7 +1,9 @@
 import React from 'react'
+import { createPortal } from 'react-dom'
 import { useSelector, useDispatch } from 'react-redux'
 import {
   addProject,
+  setProjectName,
   openRepository,
   selectRepository,
   removeProject,
@@ -20,9 +22,14 @@ import {
   FolderOpen,
   ArrowDownUp,
   FolderSearch,
+  FolderPlus,
+  Pencil,
+  RotateCcw,
   X
 } from 'lucide-react'
 import { AuthorPromptModal } from './AuthorPromptModal'
+import { LocalRepoModal } from './LocalRepoModal'
+import { projectDisplayName, folderName } from '../../../../shared/utils/projectName'
 import styles from './ProjectList.module.css'
 import { useT } from '@renderer/shared/i18n'
 
@@ -32,6 +39,7 @@ import { useT } from '@renderer/shared/i18n'
 const ProjectList = ({ onProjectSelect }) => {
   const t = useT()
   const projects = useSelector((state) => state.git.projects || [])
+  const projectNames = useSelector((state) => state.git.projectNames)
   const currentRepoPath = useSelector((state) => state.git.repoPath)
   const loading = useSelector((state) => state.git.loading)
   const dispatch = useDispatch()
@@ -39,6 +47,13 @@ const ProjectList = ({ onProjectSelect }) => {
   // Saved project paths whose folder no longer exists on disk.
   const [missingPaths, setMissingPaths] = React.useState(() => new Set())
   const [relocateError, setRelocateError] = React.useState('')
+  const [showLocalCreate, setShowLocalCreate] = React.useState(false)
+  // Right-click menu on a project row, and the inline "rename project" editor.
+  const [projectMenu, setProjectMenu] = React.useState(null) // { x, y, path }
+  const [renamingPath, setRenamingPath] = React.useState(null)
+  const [renameDraft, setRenameDraft] = React.useState('')
+  const renameDoneRef = React.useRef(false) // Escape/Enter already handled → ignore the blur that follows
+  const [localNotice, setLocalNotice] = React.useState('')
   const [scope, setScope] = React.useState('local')
   const [githubUser, setGithubUser] = React.useState('')
   const [userCode, setUserCode] = React.useState('')
@@ -137,6 +152,43 @@ const ProjectList = ({ onProjectSelect }) => {
     })
   }
 
+  React.useEffect(() => {
+    if (!projectMenu) return
+    const close = () => setProjectMenu(null)
+    const onKey = (e) => e.key === 'Escape' && close()
+    window.addEventListener('click', close)
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('click', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [projectMenu])
+
+  const openProjectMenu = (e, path) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setProjectMenu({ x: e.clientX, y: e.clientY, path })
+  }
+
+  const startRename = (path) => {
+    setProjectMenu(null)
+    setRenameDraft(projectDisplayName(path, projectNames))
+    renameDoneRef.current = false
+    setRenamingPath(path)
+  }
+
+  // Empty or identical-to-folder names fall back to the folder name (no override stored).
+  const commitRename = () => {
+    const path = renamingPath
+    if (!path || renameDoneRef.current) return
+    renameDoneRef.current = true
+    setRenamingPath(null)
+    const next = renameDraft.trim()
+    dispatch(setProjectName({ path, name: next === folderName(path) ? '' : next }))
+  }
+
   const handleRemoveProject = (e, path) => {
     e.stopPropagation()
     dispatch(removeProject(path))
@@ -153,6 +205,21 @@ const ProjectList = ({ onProjectSelect }) => {
     ) {
       setAuthorPromptPath(data.repoPath)
     }
+  }
+
+  const handleLocalRepoCreated = (data) => {
+    setShowLocalCreate(false)
+    dispatch(addProject(data.repoPath))
+    // Custom name (SourceTree-style bookmark name) — the folder itself isn't renamed.
+    if (data.displayName && data.displayName !== folderName(data.repoPath)) {
+      dispatch(setProjectName({ path: data.repoPath, name: data.displayName }))
+    }
+    dispatch(openRepository(data.repoPath))
+    if (data.reused) setLocalNotice(t('localRepo.reused'))
+    else if (data.commitSkipped) setLocalNotice(t('localRepo.commitSkipped'))
+    else setLocalNotice('')
+    // Fresh repo: make sure commits are attributed to the right author.
+    setAuthorPromptPath(data.repoPath)
   }
 
   const loadRemoteProjects = React.useCallback(async () => {
@@ -354,14 +421,25 @@ const ProjectList = ({ onProjectSelect }) => {
           </div>
           <div className={styles.headerActions}>
             {scope === 'local' ? (
-              <button
-                className={styles.addProjectBtn}
-                onClick={handleAddProject}
-                disabled={loading}
-              >
-                <Plus size={16} />
-                <span>{t('project.addProject')}</span>
-              </button>
+              <>
+                <button
+                  className={styles.cloneProjectBtn}
+                  onClick={() => setShowLocalCreate(true)}
+                  disabled={loading}
+                  title={t('project.newLocalTip')}
+                >
+                  <FolderPlus size={16} />
+                  <span>{t('project.newLocal')}</span>
+                </button>
+                <button
+                  className={styles.addProjectBtn}
+                  onClick={handleAddProject}
+                  disabled={loading}
+                >
+                  <Plus size={16} />
+                  <span>{t('project.addProject')}</span>
+                </button>
+              </>
             ) : authenticated ? (
               <>
                 <span className={styles.githubUser}>{githubUser}</span>
@@ -399,6 +477,9 @@ const ProjectList = ({ onProjectSelect }) => {
         <div className={styles.projectListContainer}>
           {scope === 'local' && relocateError && (
             <div className={styles.cloneError}>{relocateError}</div>
+          )}
+          {scope === 'local' && localNotice && (
+            <div className={styles.localNotice}>{localNotice}</div>
           )}
           {scope === 'remote' ? (
             <div>
@@ -458,7 +539,9 @@ const ProjectList = ({ onProjectSelect }) => {
                     </button>
                   </div>
                   <span className={styles.resultCount}>{visibleRemoteProjects.length}</span>
-                  {cloneBusy && <span className={styles.cloneProgress}>{t('page.projects.cloningShort')}</span>}
+                  {cloneBusy && (
+                    <span className={styles.cloneProgress}>{t('page.projects.cloningShort')}</span>
+                  )}
                 </div>
               )}
               {userCode && (
@@ -525,11 +608,19 @@ const ProjectList = ({ onProjectSelect }) => {
               >
                 {t('project.selectRepo')}
               </button>
+              <button
+                className={styles.emptyStateBtn}
+                onClick={() => setShowLocalCreate(true)}
+                disabled={loading}
+                title={t('project.newLocalTip')}
+              >
+                {t('project.newLocal')}
+              </button>
             </div>
           ) : (
             projects.map((path, index) => {
               const isActive = path === currentRepoPath
-              const name = getProjectName(path)
+              const name = projectDisplayName(path, projectNames)
               const isMissing = missingPaths.has(path)
 
               return (
@@ -537,15 +628,12 @@ const ProjectList = ({ onProjectSelect }) => {
                   key={path}
                   className={`${styles.projectItem} ${isActive ? styles.activeProject : ''} ${isMissing ? styles.missingProject : ''} ${draggedItemIndex === index ? styles.isDragging : ''}`}
                   onDoubleClick={() => handleProjectDoubleClick(path)}
-                  draggable
+                  onContextMenu={(e) => openProjectMenu(e, path)}
+                  draggable={renamingPath !== path}
                   onDragStart={(e) => handleDragStart(e, index)}
                   onDragEnd={handleDragEnd}
                   onDragOver={(e) => handleDragOver(e, index)}
-                  title={
-                    isMissing
-                      ? t('project.missingTip')
-                      : t('project.dblClickTip')
-                  }
+                  title={isMissing ? t('project.missingTip') : t('project.dblClickTip')}
                   aria-disabled={isMissing}
                 >
                   <div className={styles.dragHandle}>
@@ -560,8 +648,30 @@ const ProjectList = ({ onProjectSelect }) => {
 
                   <div className={styles.projectInfo}>
                     <div className={styles.projectName}>
-                      <span className={styles.nameText}>{name}</span>
-                      {privateByName[name.toLowerCase()] && (
+                      {renamingPath === path ? (
+                        <input
+                          className={styles.renameInput}
+                          value={renameDraft}
+                          autoFocus
+                          spellCheck={false}
+                          placeholder={folderName(path)}
+                          onFocus={(e) => e.target.select()}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          onClick={(e) => e.stopPropagation()}
+                          onDoubleClick={(e) => e.stopPropagation()}
+                          onBlur={commitRename}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') commitRename()
+                            else if (e.key === 'Escape') {
+                              renameDoneRef.current = true
+                              setRenamingPath(null)
+                            }
+                          }}
+                        />
+                      ) : (
+                        <span className={styles.nameText}>{name}</span>
+                      )}
+                      {privateByName[folderName(path).toLowerCase()] && (
                         <span className={styles.currentBadge}>{t('page.projects.private')}</span>
                       )}
                       {index < 10 && (
@@ -569,8 +679,12 @@ const ProjectList = ({ onProjectSelect }) => {
                           CTRL+{index === 9 ? 0 : index + 1}
                         </span>
                       )}
-                      {isActive && <span className={styles.currentBadge}>{t('project.active')}</span>}
-                      {isMissing && <span className={styles.missingBadge}>{t('project.missing')}</span>}
+                      {isActive && (
+                        <span className={styles.currentBadge}>{t('project.active')}</span>
+                      )}
+                      {isMissing && (
+                        <span className={styles.missingBadge}>{t('project.missing')}</span>
+                      )}
                     </div>
                     <div className={styles.projectPath}>{path}</div>
                   </div>
@@ -608,8 +722,47 @@ const ProjectList = ({ onProjectSelect }) => {
         </div>
       </div>
 
+      {projectMenu &&
+        createPortal(
+          <div
+            className={styles.projectMenu}
+            style={{ position: 'fixed', top: projectMenu.y, left: projectMenu.x, zIndex: 3000 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className={styles.projectMenuItem}
+              onClick={() => startRename(projectMenu.path)}
+            >
+              <Pencil size={14} />
+              <span>{t('project.rename')}</span>
+            </button>
+            {projectNames[projectMenu.path] && (
+              <button
+                type="button"
+                className={styles.projectMenuItem}
+                onClick={() => {
+                  dispatch(setProjectName({ path: projectMenu.path, name: '' }))
+                  setProjectMenu(null)
+                }}
+              >
+                <RotateCcw size={14} />
+                <span>{t('project.resetName')}</span>
+              </button>
+            )}
+          </div>,
+          document.body
+        )}
+
       {authorPromptPath && (
         <AuthorPromptModal repoPath={authorPromptPath} onClose={() => setAuthorPromptPath('')} />
+      )}
+
+      {showLocalCreate && (
+        <LocalRepoModal
+          onClose={() => setShowLocalCreate(false)}
+          onCreated={handleLocalRepoCreated}
+        />
       )}
 
       {showCreate && (
